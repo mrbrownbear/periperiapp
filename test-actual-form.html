@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Actual Form Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .form-group { margin: 10px 0; }
+        .form-row { display: flex; gap: 10px; }
+        .form-row .form-group { flex: 1; }
+        label { display: block; margin-bottom: 5px; }
+        input { padding: 5px; width: 100%; box-sizing: border-box; }
+        button { padding: 10px 20px; margin: 5px; }
+        .btn { background: #6c757d; color: white; border: none; cursor: pointer; }
+        .primary-btn { background: #007bff; }
+        .ingredient-row { display: flex; gap: 5px; margin: 5px 0; }
+        .ingredient-row input { flex: 1; }
+        .remove-ingredient-btn { background: #dc3545; color: white; border: none; padding: 5px; }
+        #console-log { background: #f8f9fa; padding: 10px; margin: 10px 0; border: 1px solid #ddd; height: 200px; overflow-y: auto; font-family: monospace; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <h1>Actual Form Structure Test</h1>
+    
+    <div id="console-log"></div>
+    
+    <div>
+        <h3>Test Controls</h3>
+        <button onclick="selectGuest()">Select Guest</button>
+        <button onclick="clearGuest()">Clear Guest</button>
+        <button onclick="setEditMode()">Set Edit Mode</button>
+        <button onclick="clearEditMode()">Clear Edit Mode</button>
+        <p>Current Guest ID: <span id="current-guest-id">null</span></p>
+        <p>Is Editing: <span id="is-editing">false</span></p>
+    </div>
+
+    <form id="add-edit-recipe-form">
+        <div class="form-group">
+            <label for="form-recipe-title">Recipe Title</label>
+            <input type="text" id="form-recipe-title" required>
+        </div>
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label for="form-servings">Batches</label>
+                <input type="number" id="form-servings" min="0.5" step="0.5" required>
+            </div>
+            <div class="form-group">
+                <label for="form-serving-size">Serving Size</label>
+                <input type="number" id="form-serving-size" min="1" step="1" placeholder="e.g. 4 people">
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <label>Ingredients</label>
+            <div id="ingredients-container">
+                <div class="ingredient-row">
+                    <input type="text" class="ingredient-name" placeholder="Ingredient">
+                    <input type="text" class="ingredient-amount" placeholder="Amount">
+                    <input type="text" class="ingredient-unit" placeholder="Unit">
+                    <button type="button" class="remove-ingredient-btn">×</button>
+                </div>
+            </div>
+            <button type="button" id="add-ingredient-btn" class="btn">Add Ingredient</button>
+        </div>
+        
+        <div class="form-actions">
+            <button type="button" id="cancel-form-btn" class="btn">Cancel</button>
+            <button type="submit" id="save-recipe-btn" class="btn primary-btn">Save Recipe</button>
+        </div>
+    </form>
+
+    <script>
+        let currentGuestId = null;
+        let isEditing = false;
+        let currentRecipeId = null;
+        let guests = [{id: 1, name: 'Test Guest'}];
+
+        function log(message) {
+            const consoleLog = document.getElementById('console-log');
+            const timestamp = new Date().toLocaleTimeString();
+            consoleLog.innerHTML += `[${timestamp}] ${message}\n`;
+            consoleLog.scrollTop = consoleLog.scrollHeight;
+            console.log(message);
+        }
+
+        function selectGuest() {
+            currentGuestId = 1;
+            document.getElementById('current-guest-id').textContent = currentGuestId;
+            log('Guest selected: ' + currentGuestId);
+        }
+
+        function clearGuest() {
+            currentGuestId = null;
+            document.getElementById('current-guest-id').textContent = 'null';
+            log('Guest cleared');
+        }
+
+        function setEditMode() {
+            isEditing = true;
+            currentRecipeId = 123;
+            document.getElementById('is-editing').textContent = 'true';
+            log('Edit mode enabled');
+        }
+
+        function clearEditMode() {
+            isEditing = false;
+            currentRecipeId = null;
+            document.getElementById('is-editing').textContent = 'false';
+            log('Edit mode disabled');
+        }
+
+        function handleSaveRecipe(e) {
+            log('DEBUG: handleSaveRecipe function called');
+            log('DEBUG: Event object: ' + (e ? e.type : 'null'));
+            
+            if (e && e.preventDefault) {
+                e.preventDefault();
+                log('DEBUG: preventDefault called');
+            }
+            
+            log('DEBUG: currentGuestId at save time: ' + currentGuestId);
+            log('DEBUG: isEditing: ' + isEditing);
+            log('DEBUG: currentRecipeId: ' + currentRecipeId);
+            
+            // Add visual feedback that save is processing
+            const saveBtn = document.getElementById('save-recipe-btn');
+            const originalText = saveBtn.textContent;
+            saveBtn.textContent = 'Saving...';
+            saveBtn.disabled = true;
+            
+            // Get form data
+            const title = document.getElementById('form-recipe-title').value;
+            const servings = parseFloat(document.getElementById('form-servings').value);
+            const servingSize = document.getElementById('form-serving-size').value ? parseInt(document.getElementById('form-serving-size').value) : null;
+            
+            log('DEBUG: Form data - title: ' + title + ', servings: ' + servings + ', servingSize: ' + servingSize);
+            
+            // Validate required fields
+            if (!title || !title.trim()) {
+                log('DEBUG: Validation failed - no title');
+                alert('Please enter a recipe title');
+                saveBtn.textContent = originalText;
+                saveBtn.disabled = false;
+                return;
+            }
+            
+            if (!servings || servings <= 0) {
+                log('DEBUG: Validation failed - invalid servings');
+                alert('Please enter a valid number of batches');
+                saveBtn.textContent = originalText;
+                saveBtn.disabled = false;
+                return;
+            }
+            
+            // Get ingredients
+            const ingredients = [];
+            const ingredientRows = document.querySelectorAll('#ingredients-container .ingredient-row');
+            ingredientRows.forEach(row => {
+                const amount = row.querySelector('.ingredient-amount').value;
+                const unit = row.querySelector('.ingredient-unit').value;
+                const name = row.querySelector('.ingredient-name').value;
+                
+                if (name.trim()) {
+                    ingredients.push({ amount, unit, name });
+                }
+            });
+            
+            log('DEBUG: Ingredients: ' + JSON.stringify(ingredients));
+            
+            // Validate at least one ingredient
+            if (ingredients.length === 0) {
+                log('DEBUG: Validation failed - no ingredients');
+                alert('Please add at least one ingredient');
+                saveBtn.textContent = originalText;
+                saveBtn.disabled = false;
+                return;
+            }
+            
+            log('DEBUG: All validations passed, proceeding with save');
+            
+            // Simulate save process
+            setTimeout(() => {
+                saveBtn.textContent = originalText;
+                saveBtn.disabled = false;
+                
+                const selectedGuestName = currentGuestId ? guests.find(g => g.id === currentGuestId)?.name : null;
+                if (selectedGuestName) {
+                    alert(`Recipe "${title}" saved successfully for ${selectedGuestName}!`);
+                } else {
+                    alert(`Recipe "${title}" saved successfully!`);
+                }
+                
+                log('DEBUG: Recipe save process completed');
+            }, 1000);
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            log('DOM loaded');
+            
+            const form = document.getElementById('add-edit-recipe-form');
+            const saveBtn = document.getElementById('save-recipe-btn');
+            
+            if (form) {
+                log('Form found, attaching submit listener');
+                form.addEventListener('submit', function(e) {
+                    log('Form submit event triggered');
+                    handleSaveRecipe(e);
+                });
+            } else {
+                log('ERROR: Form not found!');
+            }
+            
+            if (saveBtn) {
+                log('Save button found, attaching click listener');
+                saveBtn.addEventListener('click', function(e) {
+                    log('Save button clicked');
+                    const form = saveBtn.closest('form');
+                    if (!form) {
+                        log('No form found, handling click directly');
+                        handleSaveRecipe(e);
+                    } else {
+                        log('Form found, letting form submit handle it');
+                    }
+                });
+            } else {
+                log('ERROR: Save button not found!');
+            }
+            
+            log('Event listeners attached');
+        });
+    </script>
+</body>
+</html>

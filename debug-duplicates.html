@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Duplicate Recipes</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .section { margin: 20px 0; padding: 15px; border: 1px solid #ccc; }
+        .recipe { margin: 10px 0; padding: 10px; background: #f5f5f5; }
+        .original { background: #e8f5e8; }
+        .guest-copy { background: #ffe8e8; }
+        .no-guest-id { background: #e8e8ff; }
+        button { margin: 5px; padding: 10px; }
+        pre { background: #f0f0f0; padding: 10px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>Debug Duplicate Recipes</h1>
+    
+    <div class="section">
+        <h2>Actions</h2>
+        <button onclick="analyzeRecipes()">Analyze Recipes</button>
+        <button onclick="showRawData()">Show Raw localStorage Data</button>
+        <button onclick="cleanupDuplicates()">Cleanup Duplicates</button>
+        <button onclick="clearStorage()">Clear All Data</button>
+    </div>
+    
+    <div class="section">
+        <h2>Analysis Results</h2>
+        <div id="analysis-results"></div>
+    </div>
+    
+    <div class="section">
+        <h2>Raw Data</h2>
+        <pre id="raw-data"></pre>
+    </div>
+
+    <script>
+        function analyzeRecipes() {
+            const recipesData = localStorage.getItem('recipes');
+            const resultsDiv = document.getElementById('analysis-results');
+            
+            if (!recipesData) {
+                resultsDiv.innerHTML = '<p>No recipes found in localStorage</p>';
+                return;
+            }
+            
+            const recipes = JSON.parse(recipesData);
+            let html = `<h3>Total Recipes: ${recipes.length}</h3>`;
+            
+            // Categorize recipes
+            const originalRecipes = recipes.filter(r => !r.guestId);
+            const guestRecipes = recipes.filter(r => r.guestId);
+            const nullGuestId = recipes.filter(r => r.guestId === null);
+            const undefinedGuestId = recipes.filter(r => r.guestId === undefined);
+            
+            html += `<h4>Original Recipes (no guestId): ${originalRecipes.length}</h4>`;
+            originalRecipes.forEach(recipe => {
+                html += `<div class="recipe original">
+                    <strong>${recipe.title}</strong> (ID: ${recipe.id})
+                    <br>guestId: ${recipe.guestId}
+                    <br>originalId: ${recipe.originalId || 'none'}
+                </div>`;
+            });
+            
+            html += `<h4>Guest Recipes (with guestId): ${guestRecipes.length}</h4>`;
+            guestRecipes.forEach(recipe => {
+                html += `<div class="recipe guest-copy">
+                    <strong>${recipe.title}</strong> (ID: ${recipe.id})
+                    <br>guestId: ${recipe.guestId}
+                    <br>originalId: ${recipe.originalId || 'none'}
+                </div>`;
+            });
+            
+            html += `<h4>Recipes with null guestId: ${nullGuestId.length}</h4>`;
+            nullGuestId.forEach(recipe => {
+                html += `<div class="recipe no-guest-id">
+                    <strong>${recipe.title}</strong> (ID: ${recipe.id})
+                    <br>guestId: ${recipe.guestId} (null)
+                    <br>originalId: ${recipe.originalId || 'none'}
+                </div>`;
+            });
+            
+            html += `<h4>Recipes with undefined guestId: ${undefinedGuestId.length}</h4>`;
+            undefinedGuestId.forEach(recipe => {
+                html += `<div class="recipe no-guest-id">
+                    <strong>${recipe.title}</strong> (ID: ${recipe.id})
+                    <br>guestId: ${recipe.guestId} (undefined)
+                    <br>originalId: ${recipe.originalId || 'none'}
+                </div>`;
+            });
+            
+            // Check for potential duplicates
+            const titleGroups = {};
+            recipes.forEach(recipe => {
+                if (!titleGroups[recipe.title]) {
+                    titleGroups[recipe.title] = [];
+                }
+                titleGroups[recipe.title].push(recipe);
+            });
+            
+            html += '<h4>Potential Duplicates (same title):</h4>';
+            Object.keys(titleGroups).forEach(title => {
+                if (titleGroups[title].length > 1) {
+                    html += `<div class="recipe">
+                        <strong>${title}</strong> - ${titleGroups[title].length} copies
+                        <ul>`;
+                    titleGroups[title].forEach(recipe => {
+                        html += `<li>ID: ${recipe.id}, guestId: ${recipe.guestId}, originalId: ${recipe.originalId || 'none'}</li>`;
+                    });
+                    html += '</ul></div>';
+                }
+            });
+            
+            resultsDiv.innerHTML = html;
+        }
+        
+        function showRawData() {
+            const recipesData = localStorage.getItem('recipes');
+            const rawDataDiv = document.getElementById('raw-data');
+            
+            if (!recipesData) {
+                rawDataDiv.textContent = 'No recipes found in localStorage';
+                return;
+            }
+            
+            rawDataDiv.textContent = JSON.stringify(JSON.parse(recipesData), null, 2);
+        }
+        
+        function cleanupDuplicates() {
+            const recipesData = localStorage.getItem('recipes');
+            if (!recipesData) {
+                alert('No recipes found');
+                return;
+            }
+            
+            const recipes = JSON.parse(recipesData);
+            
+            // Remove recipes that have guestId but no originalId (these might be corrupted)
+            const cleaned = recipes.filter(recipe => {
+                if (recipe.guestId && !recipe.originalId) {
+                    console.log('Removing potentially corrupted guest recipe:', recipe.title);
+                    return false;
+                }
+                return true;
+            });
+            
+            localStorage.setItem('recipes', JSON.stringify(cleaned));
+            alert(`Cleaned up ${recipes.length - cleaned.length} potentially corrupted recipes`);
+            analyzeRecipes();
+        }
+        
+        function clearStorage() {
+            if (confirm('Are you sure you want to clear all recipe data?')) {
+                localStorage.removeItem('recipes');
+                localStorage.removeItem('guests');
+                alert('All data cleared');
+                analyzeRecipes();
+            }
+        }
+        
+        // Auto-analyze on load
+        window.onload = analyzeRecipes;
+    </script>
+</body>
+</html>

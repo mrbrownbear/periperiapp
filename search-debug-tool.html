@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Debug Tool</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .debug-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .debug-section h2 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .output {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+            white-space: pre-wrap;
+            font-family: monospace;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .success { color: #28a745; }
+        .error { color: #dc3545; }
+        .warning { color: #ffc107; }
+        input[type="text"] {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 200px;
+            margin: 5px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 Recipe Search Debug Tool</h1>
+    
+    <div class="debug-section">
+        <h2>1. Check localStorage</h2>
+        <button onclick="checkLocalStorage()">Check Recipes in localStorage</button>
+        <button onclick="clearLocalStorage()">Clear localStorage</button>
+        <div id="localStorage-output" class="output"></div>
+    </div>
+
+    <div class="debug-section">
+        <h2>2. Load Sample Data</h2>
+        <button onclick="loadSampleData()">Load Sample Recipes</button>
+        <div id="sample-data-output" class="output"></div>
+    </div>
+
+    <div class="debug-section">
+        <h2>3. Test Search Function</h2>
+        <input type="text" id="search-input" placeholder="Enter search term..." value="Biryani">
+        <button onclick="testSearch()">Test Search</button>
+        <div id="search-output" class="output"></div>
+    </div>
+
+    <div class="debug-section">
+        <h2>4. Import Your Data</h2>
+        <input type="file" id="file-input" accept=".json">
+        <button onclick="importData()">Import JSON File</button>
+        <div id="import-output" class="output"></div>
+    </div>
+
+    <script>
+        function log(message, type = 'info') {
+            console.log(message);
+            const className = type === 'error' ? 'error' : type === 'success' ? 'success' : type === 'warning' ? 'warning' : '';
+            return `<span class="${className}">${message}</span>\n`;
+        }
+
+        function checkLocalStorage() {
+            const output = document.getElementById('localStorage-output');
+            let result = '';
+            
+            try {
+                const recipes = localStorage.getItem('recipes');
+                const guests = localStorage.getItem('guests');
+                
+                result += log('=== localStorage Contents ===');
+                result += log(`Recipes key exists: ${recipes !== null}`);
+                result += log(`Guests key exists: ${guests !== null}`);
+                
+                if (recipes) {
+                    const parsedRecipes = JSON.parse(recipes);
+                    result += log(`Number of recipes: ${parsedRecipes.length}`, 'success');
+                    result += log('Recipe titles:');
+                    parsedRecipes.forEach((recipe, index) => {
+                        result += log(`  ${index + 1}. ${recipe.title || 'No title'}`);
+                    });
+                } else {
+                    result += log('No recipes found in localStorage', 'warning');
+                }
+                
+                if (guests) {
+                    const parsedGuests = JSON.parse(guests);
+                    result += log(`Number of guests: ${parsedGuests.length}`, 'success');
+                }
+                
+            } catch (error) {
+                result += log(`Error checking localStorage: ${error.message}`, 'error');
+            }
+            
+            output.innerHTML = result;
+        }
+
+        function clearLocalStorage() {
+            localStorage.removeItem('recipes');
+            localStorage.removeItem('guests');
+            document.getElementById('localStorage-output').innerHTML = log('localStorage cleared', 'success');
+        }
+
+        function loadSampleData() {
+            const sampleRecipes = [
+                {
+                    id: 'sample-1',
+                    title: 'Biryani Masala',
+                    ingredients: [
+                        { name: 'Onion', amount: '2', unit: 'large' },
+                        { name: 'Tomato', amount: '3', unit: 'medium' },
+                        { name: 'Ginger', amount: '1', unit: 'inch' },
+                        { name: 'Garlic', amount: '6', unit: 'cloves' }
+                    ],
+                    instructions: ['Heat oil', 'Add onions', 'Cook until golden'],
+                    servings: 4,
+                    servingSize: '1 cup'
+                },
+                {
+                    id: 'sample-2',
+                    title: 'Chicken Curry',
+                    ingredients: [
+                        { name: 'Chicken', amount: '1', unit: 'kg' },
+                        { name: 'Onion', amount: '2', unit: 'medium' },
+                        { name: 'Curry powder', amount: '2', unit: 'tbsp' }
+                    ],
+                    instructions: ['Marinate chicken', 'Cook onions', 'Add chicken and spices'],
+                    servings: 6,
+                    servingSize: '1 serving'
+                }
+            ];
+            
+            localStorage.setItem('recipes', JSON.stringify(sampleRecipes));
+            
+            const output = document.getElementById('sample-data-output');
+            output.innerHTML = log('Sample data loaded successfully!', 'success') + 
+                              log(`Loaded ${sampleRecipes.length} sample recipes`);
+        }
+
+        function testSearch() {
+            const searchTerm = document.getElementById('search-input').value.toLowerCase().trim();
+            const output = document.getElementById('search-output');
+            let result = '';
+            
+            try {
+                result += log('=== Search Test ===');
+                result += log(`Search term: "${searchTerm}"`);
+                
+                const savedRecipes = localStorage.getItem('recipes');
+                if (!savedRecipes) {
+                    result += log('No recipes found in localStorage', 'error');
+                    output.innerHTML = result;
+                    return;
+                }
+                
+                const recipes = JSON.parse(savedRecipes);
+                result += log(`Total recipes available: ${recipes.length}`);
+                
+                if (recipes.length === 0) {
+                    result += log('Recipe array is empty', 'warning');
+                    output.innerHTML = result;
+                    return;
+                }
+                
+                // Test search logic
+                const filteredRecipes = recipes.filter(recipe => {
+                    result += log(`Checking recipe: "${recipe.title}"`);
+                    
+                    // Search in title
+                    if (recipe.title && recipe.title.toLowerCase().includes(searchTerm)) {
+                        result += log(`  ✓ Found match in title`, 'success');
+                        return true;
+                    }
+                    
+                    // Search in ingredients
+                    if (recipe.ingredients && Array.isArray(recipe.ingredients)) {
+                        const hasIngredient = recipe.ingredients.some(ingredient => 
+                            ingredient.name && ingredient.name.toLowerCase().includes(searchTerm)
+                        );
+                        
+                        if (hasIngredient) {
+                            result += log(`  ✓ Found match in ingredients`, 'success');
+                            return true;
+                        }
+                    }
+                    
+                    result += log(`  ✗ No match found`);
+                    return false;
+                });
+                
+                result += log(`\nSearch Results: ${filteredRecipes.length} matches found`, 'success');
+                filteredRecipes.forEach(recipe => {
+                    result += log(`  - ${recipe.title}`);
+                });
+                
+            } catch (error) {
+                result += log(`Error during search: ${error.message}`, 'error');
+            }
+            
+            output.innerHTML = result;
+        }
+
+        function importData() {
+            const fileInput = document.getElementById('file-input');
+            const output = document.getElementById('import-output');
+            
+            if (!fileInput.files[0]) {
+                output.innerHTML = log('Please select a file first', 'warning');
+                return;
+            }
+            
+            const file = fileInput.files[0];
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    let result = '';
+                    
+                    result += log('=== Import Data ===');
+                    result += log(`File: ${file.name}`);
+                    
+                    if (data.recipes && Array.isArray(data.recipes)) {
+                        localStorage.setItem('recipes', JSON.stringify(data.recipes));
+                        result += log(`Imported ${data.recipes.length} recipes`, 'success');
+                        
+                        data.recipes.forEach((recipe, index) => {
+                            result += log(`  ${index + 1}. ${recipe.title || 'No title'}`);
+                        });
+                    }
+                    
+                    if (data.guests && Array.isArray(data.guests)) {
+                        localStorage.setItem('guests', JSON.stringify(data.guests));
+                        result += log(`Imported ${data.guests.length} guests`, 'success');
+                    }
+                    
+                    output.innerHTML = result;
+                    
+                } catch (error) {
+                    output.innerHTML = log(`Error importing data: ${error.message}`, 'error');
+                }
+            };
+            
+            reader.readAsText(file);
+        }
+
+        // Auto-check localStorage on page load
+        window.onload = function() {
+            checkLocalStorage();
+        };
+    </script>
+</body>
+</html>

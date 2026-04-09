@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Debug Tool - Peri Peri Prep</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .debug-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background-color: #f9f9f9;
+        }
+        .search-container {
+            margin: 20px 0;
+        }
+        input[type="text"] {
+            padding: 10px;
+            width: 300px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .results {
+            margin-top: 20px;
+            padding: 10px;
+            background-color: #e9ecef;
+            border-radius: 4px;
+        }
+        .recipe-item {
+            padding: 10px;
+            margin: 5px 0;
+            background-color: white;
+            border-radius: 4px;
+            border-left: 4px solid #007bff;
+        }
+        .error {
+            color: red;
+            font-weight: bold;
+        }
+        .success {
+            color: green;
+            font-weight: bold;
+        }
+        .info {
+            color: #007bff;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Search Debug Tool</h1>
+        <p>This tool helps debug the search functionality in your Peri Peri Prep app.</p>
+
+        <div class="debug-section">
+            <h3>📊 Current Status</h3>
+            <div id="status-info">
+                <p><strong>Recipes loaded:</strong> <span id="recipe-count">0</span></p>
+                <p><strong>Guests loaded:</strong> <span id="guest-count">0</span></p>
+                <p><strong>Local Storage:</strong> <span id="storage-status">Checking...</span></p>
+            </div>
+        </div>
+
+        <div class="debug-section">
+            <h3>📁 Load Sample Data</h3>
+            <p>Click this button to load sample data for testing:</p>
+            <button onclick="loadSampleData()">Load Sample Data</button>
+            <div id="load-status"></div>
+        </div>
+
+        <div class="debug-section">
+            <h3>🔍 Test Search</h3>
+            <div class="search-container">
+                <input type="text" id="search-input" placeholder="Search recipes or ingredients...">
+                <button onclick="performSearch()">Search</button>
+                <button onclick="clearSearch()">Clear</button>
+            </div>
+            <div id="search-results" class="results"></div>
+        </div>
+
+        <div class="debug-section">
+            <h3>📋 All Recipes</h3>
+            <button onclick="showAllRecipes()">Show All Recipes</button>
+            <div id="all-recipes" class="results"></div>
+        </div>
+
+        <div class="debug-section">
+            <h3>🔧 Import Your Data</h3>
+            <p>Import your restored-data.json file:</p>
+            <input type="file" id="file-input" accept=".json">
+            <button onclick="importData()">Import</button>
+            <div id="import-status"></div>
+        </div>
+    </div>
+
+    <script>
+        let recipes = [];
+        let guests = [];
+
+        // Initialize
+        function init() {
+            loadFromLocalStorage();
+            updateStatus();
+        }
+
+        function loadFromLocalStorage() {
+            const savedRecipes = localStorage.getItem('recipes');
+            const savedGuests = localStorage.getItem('guests');
+            
+            if (savedRecipes) {
+                try {
+                    recipes = JSON.parse(savedRecipes);
+                } catch (e) {
+                    console.error('Error parsing recipes from localStorage:', e);
+                }
+            }
+            
+            if (savedGuests) {
+                try {
+                    guests = JSON.parse(savedGuests);
+                } catch (e) {
+                    console.error('Error parsing guests from localStorage:', e);
+                }
+            }
+        }
+
+        function updateStatus() {
+            document.getElementById('recipe-count').textContent = recipes.length;
+            document.getElementById('guest-count').textContent = guests.length;
+            
+            const hasLocalStorage = localStorage.getItem('recipes') !== null;
+            document.getElementById('storage-status').textContent = hasLocalStorage ? 'Data found' : 'No data found';
+            document.getElementById('storage-status').className = hasLocalStorage ? 'success' : 'error';
+        }
+
+        function loadSampleData() {
+            recipes = [
+                {
+                    id: 'sample-1',
+                    title: 'Biryani Masala',
+                    ingredients: [
+                        { name: 'Onion Sliced', amount: '1', unit: 'kg' },
+                        { name: 'Tomato Sliced', amount: '1', unit: 'kg' },
+                        { name: 'Ginger', amount: '1', unit: 'cup' },
+                        { name: 'Garlic', amount: '1', unit: 'cup' }
+                    ],
+                    instructions: ['Mix all ingredients', 'Cook for 30 minutes']
+                },
+                {
+                    id: 'sample-2',
+                    title: 'Chicken Curry',
+                    ingredients: [
+                        { name: 'Chicken', amount: '2', unit: 'kg' },
+                        { name: 'Onion', amount: '500', unit: 'g' },
+                        { name: 'Spices', amount: '2', unit: 'tbsp' }
+                    ],
+                    instructions: ['Marinate chicken', 'Cook with spices']
+                }
+            ];
+            
+            guests = [];
+            
+            // Save to localStorage
+            localStorage.setItem('recipes', JSON.stringify(recipes));
+            localStorage.setItem('guests', JSON.stringify(guests));
+            
+            updateStatus();
+            document.getElementById('load-status').innerHTML = '<span class="success">Sample data loaded successfully!</span>';
+        }
+
+        function performSearch() {
+            const searchTerm = document.getElementById('search-input').value.toLowerCase().trim();
+            const resultsDiv = document.getElementById('search-results');
+            
+            if (!searchTerm) {
+                resultsDiv.innerHTML = '<span class="error">Please enter a search term</span>';
+                return;
+            }
+            
+            if (recipes.length === 0) {
+                resultsDiv.innerHTML = '<span class="error">No recipes loaded. Please load sample data or import your data first.</span>';
+                return;
+            }
+            
+            const filteredRecipes = recipes.filter(recipe => {
+                // Search in title
+                if (recipe.title.toLowerCase().includes(searchTerm)) {
+                    return true;
+                }
+                
+                // Search in ingredients
+                if (recipe.ingredients && recipe.ingredients.some(ingredient => 
+                    ingredient.name.toLowerCase().includes(searchTerm)
+                )) {
+                    return true;
+                }
+                
+                return false;
+            });
+            
+            if (filteredRecipes.length === 0) {
+                resultsDiv.innerHTML = `<span class="info">No recipes found for "${searchTerm}"</span>`;
+            } else {
+                let html = `<span class="success">Found ${filteredRecipes.length} recipe(s) for "${searchTerm}":</span><br><br>`;
+                filteredRecipes.forEach(recipe => {
+                    html += `<div class="recipe-item">
+                        <strong>${recipe.title}</strong><br>
+                        <small>Ingredients: ${recipe.ingredients ? recipe.ingredients.map(i => i.name).join(', ') : 'None'}</small>
+                    </div>`;
+                });
+                resultsDiv.innerHTML = html;
+            }
+        }
+
+        function clearSearch() {
+            document.getElementById('search-input').value = '';
+            document.getElementById('search-results').innerHTML = '';
+        }
+
+        function showAllRecipes() {
+            const resultsDiv = document.getElementById('all-recipes');
+            
+            if (recipes.length === 0) {
+                resultsDiv.innerHTML = '<span class="error">No recipes loaded</span>';
+                return;
+            }
+            
+            let html = `<span class="info">Total recipes: ${recipes.length}</span><br><br>`;
+            recipes.forEach(recipe => {
+                html += `<div class="recipe-item">
+                    <strong>${recipe.title}</strong><br>
+                    <small>ID: ${recipe.id || 'No ID'}</small><br>
+                    <small>Ingredients: ${recipe.ingredients ? recipe.ingredients.length : 0} items</small>
+                </div>`;
+            });
+            resultsDiv.innerHTML = html;
+        }
+
+        function importData() {
+            const fileInput = document.getElementById('file-input');
+            const file = fileInput.files[0];
+            const statusDiv = document.getElementById('import-status');
+            
+            if (!file) {
+                statusDiv.innerHTML = '<span class="error">Please select a file</span>';
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importData = JSON.parse(e.target.result);
+                    
+                    if (!importData.recipes || !Array.isArray(importData.recipes)) {
+                        throw new Error('Invalid data format - recipes array not found');
+                    }
+                    
+                    recipes = importData.recipes;
+                    guests = importData.guests || [];
+                    
+                    // Save to localStorage
+                    localStorage.setItem('recipes', JSON.stringify(recipes));
+                    localStorage.setItem('guests', JSON.stringify(guests));
+                    
+                    updateStatus();
+                    statusDiv.innerHTML = `<span class="success">Data imported successfully! ${recipes.length} recipes loaded.</span>`;
+                    
+                } catch (error) {
+                    statusDiv.innerHTML = `<span class="error">Error importing data: ${error.message}</span>`;
+                }
+            };
+            
+            reader.readAsText(file);
+        }
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

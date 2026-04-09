@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ccc; }
+        button { padding: 10px 15px; margin: 5px; }
+        .result { background: #f5f5f5; padding: 10px; margin: 10px 0; }
+        input { padding: 8px; margin: 5px; width: 200px; }
+    </style>
+</head>
+<body>
+    <h1>Search Functionality Test</h1>
+    
+    <div class="test-section">
+        <h3>1. Check localStorage</h3>
+        <button onclick="checkLocalStorage()">Check localStorage</button>
+        <div id="localStorage-result" class="result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>2. Test Search Function</h3>
+        <input type="text" id="test-search" placeholder="Enter search term">
+        <button onclick="testSearch()">Test Search</button>
+        <div id="search-result" class="result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>3. Add Sample Data</h3>
+        <button onclick="addSampleData()">Add Sample Recipe</button>
+        <div id="sample-result" class="result"></div>
+    </div>
+
+    <script>
+        function checkLocalStorage() {
+            const result = document.getElementById('localStorage-result');
+            const savedRecipes = localStorage.getItem('recipes');
+            
+            if (savedRecipes) {
+                try {
+                    const recipes = JSON.parse(savedRecipes);
+                    result.innerHTML = `
+                        <strong>Found ${recipes.length} recipes in localStorage:</strong><br>
+                        ${recipes.map(r => `- ${r.title || 'Untitled'}`).join('<br>')}
+                        <br><br>
+                        <strong>Raw data:</strong><br>
+                        <pre>${JSON.stringify(recipes, null, 2)}</pre>
+                    `;
+                } catch (e) {
+                    result.innerHTML = `<strong>Error parsing localStorage:</strong> ${e.message}`;
+                }
+            } else {
+                result.innerHTML = '<strong>No recipes found in localStorage</strong>';
+            }
+        }
+        
+        function testSearch() {
+            const searchTerm = document.getElementById('test-search').value.toLowerCase().trim();
+            const result = document.getElementById('search-result');
+            
+            if (!searchTerm) {
+                result.innerHTML = '<strong>Please enter a search term</strong>';
+                return;
+            }
+            
+            const savedRecipes = localStorage.getItem('recipes');
+            if (!savedRecipes) {
+                result.innerHTML = '<strong>No recipes in localStorage to search</strong>';
+                return;
+            }
+            
+            try {
+                const recipes = JSON.parse(savedRecipes);
+                console.log('Testing search with:', searchTerm);
+                console.log('Available recipes:', recipes);
+                
+                const filteredRecipes = recipes.filter(recipe => {
+                    // Search in title
+                    if (recipe.title && recipe.title.toLowerCase().includes(searchTerm)) {
+                        return true;
+                    }
+                    
+                    // Search in ingredients
+                    if (recipe.ingredients && Array.isArray(recipe.ingredients)) {
+                        return recipe.ingredients.some(ingredient => 
+                            ingredient.name && ingredient.name.toLowerCase().includes(searchTerm)
+                        );
+                    }
+                    
+                    return false;
+                });
+                
+                result.innerHTML = `
+                    <strong>Search for "${searchTerm}" found ${filteredRecipes.length} results:</strong><br>
+                    ${filteredRecipes.length > 0 ? 
+                        filteredRecipes.map(r => `- ${r.title || 'Untitled'}`).join('<br>') : 
+                        'No matches found'
+                    }
+                `;
+                
+            } catch (e) {
+                result.innerHTML = `<strong>Error during search:</strong> ${e.message}`;
+            }
+        }
+        
+        function addSampleData() {
+            const sampleRecipe = {
+                id: Date.now(),
+                title: "Test Chicken Recipe",
+                servings: 4,
+                servingSize: "1 portion",
+                prepTime: "15 min",
+                cookTime: "30 min",
+                ingredients: [
+                    { amount: "2", unit: "lbs", name: "chicken breast" },
+                    { amount: "1", unit: "cup", name: "rice" },
+                    { amount: "2", unit: "tbsp", name: "olive oil" }
+                ],
+                instructions: [
+                    "Season the chicken",
+                    "Cook the rice",
+                    "Serve together"
+                ]
+            };
+            
+            let recipes = [];
+            const savedRecipes = localStorage.getItem('recipes');
+            if (savedRecipes) {
+                try {
+                    recipes = JSON.parse(savedRecipes);
+                } catch (e) {
+                    console.error('Error parsing existing recipes:', e);
+                }
+            }
+            
+            recipes.push(sampleRecipe);
+            localStorage.setItem('recipes', JSON.stringify(recipes));
+            
+            document.getElementById('sample-result').innerHTML = 
+                '<strong>Sample recipe added!</strong> Now try searching for "chicken" or "rice"';
+        }
+    </script>
+</body>
+</html>

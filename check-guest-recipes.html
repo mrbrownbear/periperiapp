@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check Guest Recipes - Serving Size</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .recipe-item {
+            border: 1px solid #ddd;
+            margin: 10px 0;
+            padding: 15px;
+            border-radius: 5px;
+            background: #f9f9f9;
+        }
+        .recipe-item.missing-serving-size {
+            border-color: #ff6b6b;
+            background: #ffe6e6;
+        }
+        .recipe-item.has-serving-size {
+            border-color: #51cf66;
+            background: #e6ffe6;
+        }
+        .status {
+            font-weight: bold;
+            padding: 5px 10px;
+            border-radius: 3px;
+            display: inline-block;
+            margin-left: 10px;
+        }
+        .status.missing {
+            background: #ff6b6b;
+            color: white;
+        }
+        .status.present {
+            background: #51cf66;
+            color: white;
+        }
+        .btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .btn:hover {
+            background: #0056b3;
+        }
+        .btn.success {
+            background: #28a745;
+        }
+        .btn.success:hover {
+            background: #1e7e34;
+        }
+        .summary {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .log {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 3px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Guest Recipes - Serving Size Check</h1>
+        
+        <div class="summary" id="summary">
+            <h3>Summary</h3>
+            <p>Loading...</p>
+        </div>
+        
+        <div>
+            <button class="btn" onclick="checkGuestRecipes()">Check Guest Recipes</button>
+            <button class="btn success" onclick="addServingSizeToAll()">Add Serving Size to All Missing</button>
+            <button class="btn" onclick="clearLog()">Clear Log</button>
+        </div>
+        
+        <div class="log" id="log"></div>
+        
+        <div id="recipe-list">
+            <!-- Guest recipes will be displayed here -->
+        </div>
+    </div>
+
+    <script>
+        let guestRecipes = [];
+        let guests = [];
+        
+        function log(message) {
+            const logEl = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            logEl.textContent += `[${timestamp}] ${message}\n`;
+            logEl.scrollTop = logEl.scrollHeight;
+        }
+        
+        function clearLog() {
+            document.getElementById('log').textContent = '';
+        }
+        
+        function loadData() {
+            // Load guest recipes from localStorage
+            const savedGuestRecipes = localStorage.getItem('guestRecipes');
+            const savedGuests = localStorage.getItem('guests');
+            
+            guestRecipes = savedGuestRecipes ? JSON.parse(savedGuestRecipes) : [];
+            guests = savedGuests ? JSON.parse(savedGuests) : [];
+            
+            log(`Loaded ${guestRecipes.length} guest recipes`);
+            log(`Loaded ${guests.length} guests`);
+        }
+        
+        function checkGuestRecipes() {
+            loadData();
+            
+            const recipeListEl = document.getElementById('recipe-list');
+            const summaryEl = document.getElementById('summary');
+            
+            let totalRecipes = guestRecipes.length;
+            let missingServingSize = 0;
+            let hasServingSize = 0;
+            
+            recipeListEl.innerHTML = '<h2>Guest Recipes Analysis</h2>';
+            
+            if (totalRecipes === 0) {
+                recipeListEl.innerHTML += '<p>No guest recipes found in localStorage.</p>';
+                summaryEl.innerHTML = '<h3>Summary</h3><p>No guest recipes to analyze.</p>';
+                return;
+            }
+            
+            guestRecipes.forEach((recipe, index) => {
+                const guestName = guests.find(g => g.id === recipe.guestId)?.name || 'Unknown Guest';
+                const hasServing = recipe.servingSize !== undefined && recipe.servingSize !== null && recipe.servingSize !== '';
+                
+                if (hasServing) {
+                    hasServingSize++;
+                } else {
+                    missingServingSize++;
+                }
+                
+                const recipeDiv = document.createElement('div');
+                recipeDiv.className = `recipe-item ${hasServing ? 'has-serving-size' : 'missing-serving-size'}`;
+                
+                recipeDiv.innerHTML = `
+                    <h4>${recipe.title || 'Untitled Recipe'}</h4>
+                    <p><strong>Guest:</strong> ${guestName} (ID: ${recipe.guestId})</p>
+                    <p><strong>Recipe ID:</strong> ${recipe.id}</p>
+                    <p><strong>Servings:</strong> ${recipe.servings || 'Not set'}</p>
+                    <p><strong>Serving Size:</strong> ${recipe.servingSize || 'NOT SET'} 
+                        <span class="status ${hasServing ? 'present' : 'missing'}">
+                            ${hasServing ? 'PRESENT' : 'MISSING'}
+                        </span>
+                    </p>
+                    <p><strong>Original ID:</strong> ${recipe.originalId || 'None'}</p>
+                `;
+                
+                recipeListEl.appendChild(recipeDiv);
+                
+                log(`Recipe "${recipe.title}" - Serving Size: ${hasServing ? 'PRESENT' : 'MISSING'} (${recipe.servingSize || 'undefined'})`);
+            });
+            
+            // Update summary
+            summaryEl.innerHTML = `
+                <h3>Summary</h3>
+                <p><strong>Total Guest Recipes:</strong> ${totalRecipes}</p>
+                <p><strong>With Serving Size:</strong> ${hasServingSize}</p>
+                <p><strong>Missing Serving Size:</strong> ${missingServingSize}</p>
+                <p><strong>Completion Rate:</strong> ${totalRecipes > 0 ? Math.round((hasServingSize / totalRecipes) * 100) : 0}%</p>
+            `;
+        }
+        
+        function addServingSizeToAll() {
+            loadData();
+            
+            let updatedCount = 0;
+            
+            guestRecipes.forEach(recipe => {
+                const hasServing = recipe.servingSize !== undefined && recipe.servingSize !== null && recipe.servingSize !== '';
+                
+                if (!hasServing) {
+                    // Add default serving size based on servings or set to "1 serving"
+                    const servings = recipe.servings || 1;
+                    recipe.servingSize = `${servings} serving${servings > 1 ? 's' : ''}`;
+                    updatedCount++;
+                    log(`Updated "${recipe.title}" - Added serving size: "${recipe.servingSize}"`);
+                }
+            });
+            
+            if (updatedCount > 0) {
+                // Save back to localStorage
+                localStorage.setItem('guestRecipes', JSON.stringify(guestRecipes));
+                log(`Successfully updated ${updatedCount} guest recipes with serving size information`);
+                alert(`Added serving size to ${updatedCount} guest recipes!`);
+                
+                // Refresh the display
+                checkGuestRecipes();
+            } else {
+                log('No recipes needed serving size updates');
+                alert('All guest recipes already have serving size information!');
+            }
+        }
+        
+        // Auto-load and check on page load
+        window.addEventListener('load', () => {
+            log('Page loaded - checking guest recipes...');
+            checkGuestRecipes();
+        });
+    </script>
+</body>
+</html>

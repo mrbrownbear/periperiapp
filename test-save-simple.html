@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Save Button Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .form-group { margin: 10px 0; }
+        label { display: block; margin-bottom: 5px; }
+        input { padding: 5px; width: 200px; }
+        button { padding: 10px 20px; margin: 5px; }
+        .primary-btn { background: #007bff; color: white; border: none; }
+        .hidden { display: none; }
+        #console-log { background: #f8f9fa; padding: 10px; margin: 10px 0; border: 1px solid #ddd; height: 300px; overflow-y: auto; font-family: monospace; }
+    </style>
+</head>
+<body>
+    <h1>Save Button Test</h1>
+    
+    <div id="console-log"></div>
+    
+    <form id="test-form">
+        <div class="form-group">
+            <label for="recipe-title">Recipe Title</label>
+            <input type="text" id="recipe-title" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="servings">Servings</label>
+            <input type="number" id="servings" min="1" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="ingredient">Ingredient</label>
+            <input type="text" id="ingredient" required>
+        </div>
+        
+        <button type="button" id="cancel-btn">Cancel</button>
+        <button type="submit" id="save-btn" class="primary-btn">Save Recipe</button>
+    </form>
+
+    <script>
+        function log(message) {
+            const consoleLog = document.getElementById('console-log');
+            const timestamp = new Date().toLocaleTimeString();
+            consoleLog.innerHTML += `[${timestamp}] ${message}\n`;
+            consoleLog.scrollTop = consoleLog.scrollHeight;
+            console.log(message);
+        }
+
+        function handleSave(e) {
+            log('handleSave called');
+            log('Event: ' + e.type);
+            
+            if (e && e.preventDefault) {
+                e.preventDefault();
+                log('preventDefault called');
+            }
+            
+            const title = document.getElementById('recipe-title').value;
+            const servings = document.getElementById('servings').value;
+            const ingredient = document.getElementById('ingredient').value;
+            
+            log('Form data - title: ' + title + ', servings: ' + servings + ', ingredient: ' + ingredient);
+            
+            if (!title || !title.trim()) {
+                log('Validation failed - no title');
+                alert('Please enter a recipe title');
+                return;
+            }
+            
+            if (!servings || servings <= 0) {
+                log('Validation failed - invalid servings');
+                alert('Please enter valid servings');
+                return;
+            }
+            
+            if (!ingredient || !ingredient.trim()) {
+                log('Validation failed - no ingredient');
+                alert('Please enter an ingredient');
+                return;
+            }
+            
+            log('All validations passed');
+            alert('Recipe saved successfully!');
+            
+            // Clear form
+            document.getElementById('recipe-title').value = '';
+            document.getElementById('servings').value = '';
+            document.getElementById('ingredient').value = '';
+            
+            log('Form cleared');
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            log('DOM loaded');
+            
+            const form = document.getElementById('test-form');
+            const saveBtn = document.getElementById('save-btn');
+            
+            if (form) {
+                log('Form found, attaching submit listener');
+                form.addEventListener('submit', handleSave);
+            } else {
+                log('ERROR: Form not found!');
+            }
+            
+            if (saveBtn) {
+                log('Save button found, attaching click listener');
+                saveBtn.addEventListener('click', function(e) {
+                    log('Save button clicked');
+                    const form = saveBtn.closest('form');
+                    if (!form) {
+                        log('No form found, handling click directly');
+                        handleSave(e);
+                    } else {
+                        log('Form found, letting form submit handle it');
+                    }
+                });
+            } else {
+                log('ERROR: Save button not found!');
+            }
+            
+            log('Event listeners attached');
+        });
+    </script>
+</body>
+</html>

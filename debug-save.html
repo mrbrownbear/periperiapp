@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Save Functionality</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .form-group { margin: 10px 0; }
+        label { display: block; margin-bottom: 5px; }
+        input, select { padding: 5px; margin-bottom: 10px; width: 200px; }
+        button { padding: 10px 20px; margin: 5px; }
+        .debug { background: #f0f0f0; padding: 10px; margin: 10px 0; }
+        .ingredient-row { display: flex; gap: 10px; margin: 5px 0; }
+        .ingredient-row input { width: 100px; }
+    </style>
+</head>
+<body>
+    <h1>Debug Save Functionality</h1>
+    
+    <div class="debug">
+        <h3>Current State:</h3>
+        <p>Current Guest ID: <span id="current-guest-display">None</span></p>
+        <p>Is Editing: <span id="is-editing-display">false</span></p>
+    </div>
+    
+    <div class="form-group">
+        <label for="guest-select">Select Guest:</label>
+        <select id="guest-select">
+            <option value="">No Guest Selected</option>
+        </select>
+        <button onclick="addTestGuest()">Add Test Guest</button>
+    </div>
+    
+    <form id="add-edit-recipe-form">
+        <div class="form-group">
+            <label for="form-recipe-title">Recipe Title:</label>
+            <input type="text" id="form-recipe-title" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="form-servings">Batches:</label>
+            <input type="number" id="form-servings" min="0.5" step="0.5" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="form-serving-size">Serving Size:</label>
+            <input type="number" id="form-serving-size" min="1" step="1">
+        </div>
+        
+        <div class="form-group">
+            <label>Ingredients:</label>
+            <div id="ingredients-container">
+                <div class="ingredient-row">
+                    <input type="text" class="ingredient-name" placeholder="Ingredient" required>
+                    <input type="text" class="ingredient-amount" placeholder="Amount">
+                    <input type="text" class="ingredient-unit" placeholder="Unit">
+                </div>
+            </div>
+            <button type="button" onclick="addIngredient()">Add Ingredient</button>
+        </div>
+        
+        <button type="submit" id="save-recipe-btn">Save Recipe</button>
+        <button type="button" onclick="showStoredData()">Show Stored Data</button>
+    </form>
+    
+    <div class="debug">
+        <h3>Debug Output:</h3>
+        <div id="debug-output"></div>
+    </div>
+    
+    <div class="debug">
+        <h3>Stored Data:</h3>
+        <div id="stored-data"></div>
+    </div>
+
+    <script>
+        // Global variables
+        let currentGuestId = null;
+        let isEditing = false;
+        let guests = [];
+        let originalRecipes = [];
+        let guestRecipes = [];
+        let recipes = [];
+        
+        function log(message) {
+            const output = document.getElementById('debug-output');
+            output.innerHTML += '<p>' + new Date().toLocaleTimeString() + ': ' + message + '</p>';
+            console.log(message);
+        }
+        
+        function updateDisplay() {
+            document.getElementById('current-guest-display').textContent = currentGuestId || 'None';
+            document.getElementById('is-editing-display').textContent = isEditing;
+        }
+        
+        function addTestGuest() {
+            const name = prompt('Enter guest name:') || 'Test Guest';
+            const guest = { id: Date.now(), name: name };
+            guests.push(guest);
+            
+            const select = document.getElementById('guest-select');
+            const option = document.createElement('option');
+            option.value = guest.id;
+            option.textContent = guest.name;
+            select.appendChild(option);
+            
+            log('Added guest: ' + name + ' (ID: ' + guest.id + ')');
+        }
+        
+        function addIngredient() {
+            const container = document.getElementById('ingredients-container');
+            const row = document.createElement('div');
+            row.className = 'ingredient-row';
+            row.innerHTML = `
+                <input type="text" class="ingredient-name" placeholder="Ingredient">
+                <input type="text" class="ingredient-amount" placeholder="Amount">
+                <input type="text" class="ingredient-unit" placeholder="Unit">
+                <button type="button" onclick="this.parentElement.remove()">Remove</button>
+            `;
+            container.appendChild(row);
+        }
+        
+        function handleSaveRecipe(e) {
+            log('=== SAVE RECIPE STARTED ===');
+            
+            if (e && e.preventDefault) {
+                e.preventDefault();
+                log('preventDefault called');
+            }
+            
+            log('currentGuestId: ' + currentGuestId);
+            log('isEditing: ' + isEditing);
+            
+            // Get form data
+            const title = document.getElementById('form-recipe-title').value;
+            const servings = parseFloat(document.getElementById('form-servings').value);
+            const servingSize = document.getElementById('form-serving-size').value ? parseInt(document.getElementById('form-serving-size').value) : null;
+            
+            log('Form data - title: ' + title + ', servings: ' + servings + ', servingSize: ' + servingSize);
+            
+            // Validate
+            if (!title || !title.trim()) {
+                log('Validation failed - no title');
+                alert('Please enter a recipe title');
+                return;
+            }
+            
+            if (!servings || servings <= 0) {
+                log('Validation failed - invalid servings');
+                alert('Please enter a valid number of batches');
+                return;
+            }
+            
+            // Get ingredients
+            const ingredients = [];
+            const ingredientRows = document.querySelectorAll('#ingredients-container .ingredient-row');
+            ingredientRows.forEach(row => {
+                const amount = row.querySelector('.ingredient-amount').value;
+                const unit = row.querySelector('.ingredient-unit').value;
+                const name = row.querySelector('.ingredient-name').value;
+                
+                if (name.trim()) {
+                    ingredients.push({ amount, unit, name });
+                }
+            });
+            
+            log('Ingredients: ' + JSON.stringify(ingredients));
+            
+            if (ingredients.length === 0) {
+                log('Validation failed - no ingredients');
+                alert('Please add at least one ingredient');
+                return;
+            }
+            
+            log('All validations passed');
+            
+            // Create recipe
+            const recipe = {
+                id: Date.now(),
+                title,
+                servings,
+                servingSize,
+                ingredients,
+                instructions: []
+            };
+            
+            if (currentGuestId) {
+                recipe.guestId = currentGuestId;
+                log('Setting guestId to: ' + currentGuestId);
+            } else {
+                log('No guest selected');
+            }
+            
+            log('Final recipe object: ' + JSON.stringify(recipe, null, 2));
+            
+            // Save to appropriate array
+            if (currentGuestId) {
+                guestRecipes.push(recipe);
+                log('Added to guestRecipes. Total: ' + guestRecipes.length);
+            } else {
+                originalRecipes.push(recipe);
+                log('Added to originalRecipes. Total: ' + originalRecipes.length);
+            }
+            
+            recipes.push(recipe);
+            log('Added to recipes display array. Total: ' + recipes.length);
+            
+            // Save to localStorage
+            localStorage.setItem('originalRecipes', JSON.stringify(originalRecipes));
+            localStorage.setItem('guestRecipes', JSON.stringify(guestRecipes));
+            localStorage.setItem('guests', JSON.stringify(guests));
+            log('Saved to localStorage');
+            
+            // Show success
+            const guestName = currentGuestId ? guests.find(g => g.id == currentGuestId)?.name : null;
+            const message = guestName ? 
+                'Recipe "' + title + '" saved successfully for ' + guestName + '!' :
+                'Recipe "' + title + '" saved successfully!';
+            
+            alert(message);
+            log('=== SAVE RECIPE COMPLETED ===');
+            
+            // Reset form
+            document.getElementById('add-edit-recipe-form').reset();
+            document.getElementById('ingredients-container').innerHTML = `
+                <div class="ingredient-row">
+                    <input type="text" class="ingredient-name" placeholder="Ingredient" required>
+                    <input type="text" class="ingredient-amount" placeholder="Amount">
+                    <input type="text" class="ingredient-unit" placeholder="Unit">
+                </div>
+            `;
+        }
+        
+        function showStoredData() {
+            const output = document.getElementById('stored-data');
+            output.innerHTML = `
+                <h4>Original Recipes (${originalRecipes.length}):</h4>
+                <pre>${JSON.stringify(originalRecipes, null, 2)}</pre>
+                <h4>Guest Recipes (${guestRecipes.length}):</h4>
+                <pre>${JSON.stringify(guestRecipes, null, 2)}</pre>
+                <h4>Guests (${guests.length}):</h4>
+                <pre>${JSON.stringify(guests, null, 2)}</pre>
+                <h4>LocalStorage:</h4>
+                <p>originalRecipes: ${localStorage.getItem('originalRecipes') || 'null'}</p>
+                <p>guestRecipes: ${localStorage.getItem('guestRecipes') || 'null'}</p>
+                <p>guests: ${localStorage.getItem('guests') || 'null'}</p>
+            `;
+        }
+        
+        // Event listeners
+        document.getElementById('guest-select').addEventListener('change', function(e) {
+            currentGuestId = e.target.value || null;
+            log('Guest selected: ' + (currentGuestId || 'None'));
+            updateDisplay();
+        });
+        
+        document.getElementById('add-edit-recipe-form').addEventListener('submit', handleSaveRecipe);
+        
+        // Initialize
+        updateDisplay();
+        log('Debug page initialized');
+        
+        // Load existing data
+        try {
+            const storedGuests = localStorage.getItem('guests');
+            if (storedGuests) {
+                guests = JSON.parse(storedGuests);
+                const select = document.getElementById('guest-select');
+                guests.forEach(guest => {
+                    const option = document.createElement('option');
+                    option.value = guest.id;
+                    option.textContent = guest.name;
+                    select.appendChild(option);
+                });
+                log('Loaded ' + guests.length + ' guests from localStorage');
+            }
+            
+            const storedOriginal = localStorage.getItem('originalRecipes');
+            if (storedOriginal) {
+                originalRecipes = JSON.parse(storedOriginal);
+                log('Loaded ' + originalRecipes.length + ' original recipes from localStorage');
+            }
+            
+            const storedGuest = localStorage.getItem('guestRecipes');
+            if (storedGuest) {
+                guestRecipes = JSON.parse(storedGuest);
+                log('Loaded ' + guestRecipes.length + ' guest recipes from localStorage');
+            }
+        } catch (error) {
+            log('Error loading from localStorage: ' + error.message);
+        }
+    </script>
+</body>
+</html>

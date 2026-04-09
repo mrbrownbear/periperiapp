@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fix Duplicate Recipes</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .recipe { border: 1px solid #ccc; margin: 10px 0; padding: 10px; }
+        .duplicate { background-color: #ffeeee; }
+        .original { background-color: #eeffee; }
+        button { margin: 5px; padding: 10px; }
+        pre { background: #f5f5f5; padding: 10px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>Recipe Duplicate Fixer</h1>
+    
+    <button onclick="analyzeRecipes()">Analyze Recipes</button>
+    <button onclick="fixDuplicates()">Fix Duplicates</button>
+    <button onclick="clearAll()">Clear All Data</button>
+    
+    <div id="analysis"></div>
+    
+    <script>
+        function analyzeRecipes() {
+            const recipes = JSON.parse(localStorage.getItem('recipes') || '[]');
+            const analysis = document.getElementById('analysis');
+            
+            let html = `<h2>Total Recipes: ${recipes.length}</h2>`;
+            
+            // Group recipes by name
+            const recipeGroups = {};
+            recipes.forEach((recipe, index) => {
+                const name = recipe.name || 'Unnamed';
+                if (!recipeGroups[name]) {
+                    recipeGroups[name] = [];
+                }
+                recipeGroups[name].push({...recipe, index});
+            });
+            
+            // Show analysis
+            Object.keys(recipeGroups).forEach(name => {
+                const group = recipeGroups[name];
+                if (group.length > 1) {
+                    html += `<h3>DUPLICATE: ${name} (${group.length} copies)</h3>`;
+                    group.forEach(recipe => {
+                        html += `<div class="recipe duplicate">
+                            <strong>Index:</strong> ${recipe.index}<br>
+                            <strong>ID:</strong> ${recipe.id}<br>
+                            <strong>Guest ID:</strong> ${recipe.guestId || 'none'}<br>
+                            <strong>Original ID:</strong> ${recipe.originalId || 'none'}<br>
+                            <strong>Name:</strong> ${recipe.name}<br>
+                            <pre>${JSON.stringify(recipe, null, 2)}</pre>
+                        </div>`;
+                    });
+                } else {
+                    html += `<h3>UNIQUE: ${name}</h3>`;
+                    const recipe = group[0];
+                    html += `<div class="recipe original">
+                        <strong>Index:</strong> ${recipe.index}<br>
+                        <strong>ID:</strong> ${recipe.id}<br>
+                        <strong>Guest ID:</strong> ${recipe.guestId || 'none'}<br>
+                        <strong>Original ID:</strong> ${recipe.originalId || 'none'}<br>
+                    </div>`;
+                }
+            });
+            
+            analysis.innerHTML = html;
+        }
+        
+        function fixDuplicates() {
+            const recipes = JSON.parse(localStorage.getItem('recipes') || '[]');
+            
+            // Keep only recipes that don't have guestId or originalId
+            const cleanRecipes = recipes.filter(recipe => {
+                return !recipe.guestId && !recipe.originalId;
+            });
+            
+            // Remove duplicates by name (keep first occurrence)
+            const uniqueRecipes = [];
+            const seenNames = new Set();
+            
+            cleanRecipes.forEach(recipe => {
+                if (!seenNames.has(recipe.name)) {
+                    seenNames.add(recipe.name);
+                    uniqueRecipes.push(recipe);
+                }
+            });
+            
+            localStorage.setItem('recipes', JSON.stringify(uniqueRecipes));
+            alert(`Fixed! Reduced from ${recipes.length} to ${uniqueRecipes.length} recipes.`);
+            analyzeRecipes();
+        }
+        
+        function clearAll() {
+            if (confirm('Are you sure you want to clear all recipe data?')) {
+                localStorage.removeItem('recipes');
+                localStorage.removeItem('guests');
+                alert('All data cleared!');
+                document.getElementById('analysis').innerHTML = '';
+            }
+        }
+        
+        // Auto-analyze on load
+        window.onload = analyzeRecipes;
+    </script>
+</body>
+</html>

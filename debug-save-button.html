@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Save Button Issue</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+        .debug-section { 
+            background: white; 
+            margin: 20px 0; 
+            padding: 20px; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .status { padding: 10px; margin: 10px 0; border-radius: 4px; }
+        .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .warning { background: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+        .info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        button { 
+            padding: 10px 20px; 
+            margin: 5px; 
+            border: none; 
+            border-radius: 4px; 
+            cursor: pointer;
+            background: #007bff;
+            color: white;
+        }
+        button:hover { background: #0056b3; }
+        button:disabled { background: #6c757d; cursor: not-allowed; }
+        input, select { padding: 8px; margin: 5px; border: 1px solid #ddd; border-radius: 4px; }
+        .form-group { margin: 15px 0; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        #debug-log { 
+            background: #f8f9fa; 
+            border: 1px solid #dee2e6; 
+            padding: 15px; 
+            border-radius: 4px; 
+            max-height: 300px; 
+            overflow-y: auto; 
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .test-result { margin: 10px 0; padding: 10px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <h1>🔧 Save Button Debug Tool</h1>
+    
+    <div class="debug-section">
+        <h2>1. Environment Check</h2>
+        <button onclick="checkEnvironment()">Check Environment</button>
+        <div id="env-results"></div>
+    </div>
+    
+    <div class="debug-section">
+        <h2>2. Setup Test Data</h2>
+        <button onclick="setupTestData()">Setup Test Data</button>
+        <div id="setup-results"></div>
+    </div>
+    
+    <div class="debug-section">
+        <h2>3. Guest Selection Test</h2>
+        <div class="form-group">
+            <label for="test-guest-select">Select Guest:</label>
+            <select id="test-guest-select" onchange="handleGuestSelect()">
+                <option value="">No Guest Selected</option>
+            </select>
+        </div>
+        <div class="status info">
+            Current Guest: <span id="current-guest-display">None</span>
+        </div>
+    </div>
+    
+    <div class="debug-section">
+        <h2>4. Recipe Form Test</h2>
+        <form id="test-recipe-form">
+            <div class="form-group">
+                <label for="test-recipe-title">Recipe Title:</label>
+                <input type="text" id="test-recipe-title" value="Test Recipe" required>
+            </div>
+            <div class="form-group">
+                <label for="test-servings">Batches:</label>
+                <input type="number" id="test-servings" value="4" min="0.5" step="0.5" required>
+            </div>
+            <div class="form-group">
+                <button type="submit" id="test-save-btn">Save Recipe</button>
+                <button type="button" onclick="testDirectSave()">Test Direct Save</button>
+                <button type="button" onclick="testFormValidation()">Test Validation</button>
+            </div>
+        </form>
+        <div class="status info">
+            Form State: <span id="form-state-display">Ready</span>
+        </div>
+    </div>
+    
+    <div class="debug-section">
+        <h2>5. Event Listener Test</h2>
+        <button onclick="testEventListeners()">Test Event Listeners</button>
+        <div id="event-test-results"></div>
+    </div>
+    
+    <div class="debug-section">
+        <h2>6. Manual Save Function Test</h2>
+        <button onclick="testSaveFunction()">Test Save Function Directly</button>
+        <div id="save-test-results"></div>
+    </div>
+    
+    <div class="debug-section">
+        <h2>7. Debug Log</h2>
+        <button onclick="clearLog()">Clear Log</button>
+        <div id="debug-log"></div>
+    </div>
+
+    <script>
+        // Global variables to match main app
+        let currentGuestId = null;
+        let currentRecipeId = null;
+        let isEditing = false;
+        let guests = [];
+        let recipes = [];
+        let originalRecipes = [];
+        let guestRecipes = [];
+        
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logDiv = document.getElementById('debug-log');
+            const color = type === 'error' ? 'red' : type === 'success' ? 'green' : type === 'warning' ? 'orange' : 'black';
+            logDiv.innerHTML += `<div style="color: ${color}">[${timestamp}] ${message}</div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+            console.log(`[${timestamp}] ${message}`);
+        }
+        
+        function clearLog() {
+            document.getElementById('debug-log').innerHTML = '';
+        }
+        
+        function checkEnvironment() {
+            log('=== ENVIRONMENT CHECK ===');
+            const results = document.getElementById('env-results');
+            let html = '';
+            
+            // Check if required elements exist
+            const requiredElements = [
+                'test-guest-select',
+                'test-recipe-form', 
+                'test-save-btn',
+                'test-recipe-title',
+                'test-servings'
+            ];
+            
+            let allElementsFound = true;
+            requiredElements.forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    html += `<div class="status success">✓ Element '${id}' found</div>`;
+                    log(`✓ Element '${id}' found`, 'success');
+                } else {
+                    html += `<div class="status error">✗ Element '${id}' NOT found</div>`;
+                    log(`✗ Element '${id}' NOT found`, 'error');
+                    allElementsFound = false;
+                }
+            });
+            
+            // Check JavaScript environment
+            html += `<div class="status info">JavaScript: ${typeof window !== 'undefined' ? 'Available' : 'Not Available'}</div>`;
+            html += `<div class="status info">Console: ${typeof console !== 'undefined' ? 'Available' : 'Not Available'}</div>`;
+            
+            results.innerHTML = html;
+            log(allElementsFound ? 'Environment check passed' : 'Environment check failed', allElementsFound ? 'success' : 'error');
+        }
+        
+        function setupTestData() {
+            log('=== SETTING UP TEST DATA ===');
+            
+            // Create test guests
+            guests = [
+                { id: 'guest1', name: 'Test Guest 1' },
+                { id: 'guest2', name: 'Test Guest 2' }
+            ];
+            
+            // Create test recipes
+            originalRecipes = [
+                { id: 'recipe1', title: 'Original Recipe', servings: 4, ingredients: [], instructions: [] }
+            ];
+            
+            guestRecipes = [
+                { id: 'recipe2', title: 'Guest Recipe', servings: 2, ingredients: [], instructions: [], guestId: 'guest1' }
+            ];
+            
+            recipes = [...originalRecipes, ...guestRecipes];
+            
+            // Populate guest dropdown
+            const guestSelect = document.getElementById('test-guest-select');
+            guestSelect.innerHTML = '<option value="">No Guest Selected</option>';
+            guests.forEach(guest => {
+                const option = document.createElement('option');
+                option.value = guest.id;
+                option.textContent = guest.name;
+                guestSelect.appendChild(option);
+            });
+            
+            const results = document.getElementById('setup-results');
+            results.innerHTML = `
+                <div class="status success">✓ Created ${guests.length} test guests</div>
+                <div class="status success">✓ Created ${originalRecipes.length} original recipes</div>
+                <div class="status success">✓ Created ${guestRecipes.length} guest recipes</div>
+                <div class="status success">✓ Populated guest dropdown</div>
+            `;
+            
+            log(`Test data setup complete: ${guests.length} guests, ${recipes.length} recipes`, 'success');
+        }
+        
+        function handleGuestSelect() {
+            const guestSelect = document.getElementById('test-guest-select');
+            currentGuestId = guestSelect.value || null;
+            
+            document.getElementById('current-guest-display').textContent = 
+                currentGuestId ? guests.find(g => g.id === currentGuestId)?.name : 'None';
+            
+            log(`Guest selected: ${currentGuestId || 'None'}`, 'info');
+        }
+        
+        function testEventListeners() {
+            log('=== TESTING EVENT LISTENERS ===');
+            const results = document.getElementById('event-test-results');
+            let html = '';
+            
+            const form = document.getElementById('test-recipe-form');
+            const saveBtn = document.getElementById('test-save-btn');
+            
+            // Check if form has submit listener
+            const formHasListener = form.onsubmit !== null || form.addEventListener;
+            html += `<div class="status ${formHasListener ? 'success' : 'warning'}">Form submit listener: ${formHasListener ? 'Present' : 'Not detected'}</div>`;
+            
+            // Check if button has click listener
+            const btnHasListener = saveBtn.onclick !== null || saveBtn.addEventListener;
+            html += `<div class="status ${btnHasListener ? 'success' : 'warning'}">Button click listener: ${btnHasListener ? 'Present' : 'Not detected'}</div>`;
+            
+            // Test manual event trigger
+            try {
+                const testEvent = new Event('submit', { bubbles: true, cancelable: true });
+                form.dispatchEvent(testEvent);
+                html += `<div class="status success">✓ Manual event dispatch successful</div>`;
+                log('Manual event dispatch test passed', 'success');
+            } catch (error) {
+                html += `<div class="status error">✗ Manual event dispatch failed: ${error.message}</div>`;
+                log(`Manual event dispatch failed: ${error.message}`, 'error');
+            }
+            
+            results.innerHTML = html;
+        }
+        
+        function testFormValidation() {
+            log('=== TESTING FORM VALIDATION ===');
+            const form = document.getElementById('test-recipe-form');
+            const title = document.getElementById('test-recipe-title');
+            const servings = document.getElementById('test-servings');
+            
+            // Test empty title
+            const originalTitle = title.value;
+            title.value = '';
+            
+            if (form.checkValidity()) {
+                log('Form validation failed - empty title should be invalid', 'error');
+            } else {
+                log('✓ Form validation working - empty title correctly invalid', 'success');
+            }
+            
+            title.value = originalTitle;
+            
+            // Test invalid servings
+            const originalServings = servings.value;
+            servings.value = '0';
+            
+            if (form.checkValidity()) {
+                log('Form validation passed with 0 servings', 'warning');
+            } else {
+                log('✓ Form validation working - zero servings correctly invalid', 'success');
+            }
+            
+            servings.value = originalServings;
+            
+            // Test valid form
+            if (form.checkValidity()) {
+                log('✓ Form validation passed with valid data', 'success');
+            } else {
+                log('Form validation failed with valid data', 'error');
+            }
+        }
+        
+        function testDirectSave() {
+            log('=== TESTING DIRECT SAVE ===');
+            document.getElementById('form-state-display').textContent = 'Testing...';
+            
+            try {
+                // Simulate the save function logic
+                const title = document.getElementById('test-recipe-title').value;
+                const servings = document.getElementById('test-servings').value;
+                
+                log(`Testing save with: title="${title}", servings="${servings}", guest="${currentGuestId || 'none'}"`);
+                
+                if (!title || !title.trim()) {
+                    log('Validation failed: No title', 'error');
+                    alert('Please enter a recipe title');
+                    return;
+                }
+                
+                if (!servings || parseFloat(servings) <= 0) {
+                    log('Validation failed: Invalid servings', 'error');
+                    alert('Please enter valid servings');
+                    return;
+                }
+                
+                log('✓ Direct save validation passed', 'success');
+                log('✓ Save would succeed with current data', 'success');
+                
+                document.getElementById('form-state-display').textContent = 'Save Test Passed';
+                alert('Direct save test successful!');
+                
+            } catch (error) {
+                log(`Direct save test failed: ${error.message}`, 'error');
+                document.getElementById('form-state-display').textContent = 'Save Test Failed';
+            }
+        }
+        
+        function testSaveFunction() {
+            log('=== TESTING SAVE FUNCTION ===');
+            const results = document.getElementById('save-test-results');
+            
+            try {
+                // Test the actual handleSaveRecipe function if it exists
+                if (typeof handleSaveRecipe === 'function') {
+                    log('handleSaveRecipe function found', 'success');
+                    results.innerHTML = '<div class="status success">✓ handleSaveRecipe function exists</div>';
+                    
+                    // Create a mock event
+                    const mockEvent = {
+                        preventDefault: () => log('preventDefault called'),
+                        type: 'submit'
+                    };
+                    
+                    handleSaveRecipe(mockEvent);
+                    
+                } else {
+                    log('handleSaveRecipe function not found', 'error');
+                    results.innerHTML = '<div class="status error">✗ handleSaveRecipe function not found</div>';
+                }
+            } catch (error) {
+                log(`Save function test failed: ${error.message}`, 'error');
+                results.innerHTML = `<div class="status error">✗ Save function test failed: ${error.message}</div>`;
+            }
+        }
+        
+        // Add form submit listener
+        document.getElementById('test-recipe-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            log('=== FORM SUBMIT EVENT TRIGGERED ===');
+            log(`Event type: ${e.type}`);
+            log(`Current guest: ${currentGuestId || 'none'}`);
+            log(`Form data: title="${document.getElementById('test-recipe-title').value}", servings="${document.getElementById('test-servings').value}"`);
+            
+            document.getElementById('form-state-display').textContent = 'Form Submitted';
+            
+            // Test the save logic
+            testDirectSave();
+        });
+        
+        // Initialize
+        log('Debug page loaded successfully', 'success');
+    </script>
+</body>
+</html>

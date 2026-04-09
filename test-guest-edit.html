@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Guest Recipe Editing</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ccc; }
+        .debug { background: #f0f0f0; padding: 10px; margin: 10px 0; }
+        button { padding: 10px 20px; margin: 5px; }
+        input, select { padding: 5px; margin: 5px; width: 200px; }
+        .form-group { margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h1>Test Guest Recipe Editing</h1>
+    
+    <div class="test-section">
+        <h2>Setup Test Environment</h2>
+        <button onclick="setupTest()">Setup Test Data</button>
+        <div id="setup-status"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Guest Selection</h2>
+        <select id="guest-select" onchange="handleGuestSelect()">
+            <option value="">No Guest Selected</option>
+        </select>
+        <div class="debug">
+            Current Guest ID: <span id="current-guest-display">None</span>
+        </div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Recipe Selection</h2>
+        <div id="recipe-list"></div>
+        <div class="debug">
+            Current Recipe ID: <span id="current-recipe-display">None</span><br>
+            Is Editing: <span id="is-editing-display">false</span>
+        </div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Recipe Form</h2>
+        <form id="recipe-form" onsubmit="handleSaveRecipe(event)">
+            <div class="form-group">
+                <label>Recipe Title:</label>
+                <input type="text" id="form-recipe-title" required>
+            </div>
+            <div class="form-group">
+                <label>Batches:</label>
+                <input type="number" id="form-servings" min="0.5" step="0.5" required>
+            </div>
+            <button type="submit" id="save-recipe-btn">Save Recipe</button>
+        </form>
+        <div class="debug">
+            <h3>Form State:</h3>
+            <div id="form-state"></div>
+        </div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Debug Output</h2>
+        <div id="debug-output"></div>
+    </div>
+
+    <script>
+        // Global variables
+        let currentGuestId = null;
+        let currentRecipeId = null;
+        let isEditing = false;
+        let guests = [];
+        let recipes = [];
+        let originalRecipes = [];
+        let guestRecipes = [];
+        
+        function log(message) {
+            const output = document.getElementById('debug-output');
+            output.innerHTML += '<div>' + new Date().toLocaleTimeString() + ': ' + message + '</div>';
+            console.log(message);
+        }
+        
+        function updateDisplay() {
+            document.getElementById('current-guest-display').textContent = currentGuestId || 'None';
+            document.getElementById('current-recipe-display').textContent = currentRecipeId || 'None';
+            document.getElementById('is-editing-display').textContent = isEditing;
+            
+            // Check form state
+            const form = document.getElementById('recipe-form');
+            const saveBtn = document.getElementById('save-recipe-btn');
+            const formState = document.getElementById('form-state');
+            
+            formState.innerHTML = `
+                Form disabled: ${form.disabled || 'false'}<br>
+                Save button disabled: ${saveBtn.disabled || 'false'}<br>
+                Save button type: ${saveBtn.type}<br>
+                Form onsubmit: ${form.onsubmit ? 'attached' : 'none'}<br>
+                Button onclick: ${saveBtn.onclick ? 'attached' : 'none'}
+            `;
+        }
+        
+        function setupTest() {
+            log('Setting up test data...');
+            
+            // Create test guests
+            guests = [
+                { id: 'guest1', name: 'Test Guest 1' },
+                { id: 'guest2', name: 'Test Guest 2' }
+            ];
+            
+            // Create test recipes
+            originalRecipes = [
+                { id: 'recipe1', title: 'Original Recipe 1', servings: 4, ingredients: [], instructions: [] }
+            ];
+            
+            guestRecipes = [
+                { id: 'recipe2', title: 'Guest Recipe 1', servings: 2, ingredients: [], instructions: [], guestId: 'guest1' }
+            ];
+            
+            recipes = [...originalRecipes, ...guestRecipes];
+            
+            // Populate guest dropdown
+            const guestSelect = document.getElementById('guest-select');
+            guestSelect.innerHTML = '<option value="">No Guest Selected</option>';
+            guests.forEach(guest => {
+                const option = document.createElement('option');
+                option.value = guest.id;
+                option.textContent = guest.name;
+                guestSelect.appendChild(option);
+            });
+            
+            // Populate recipe list
+            const recipeList = document.getElementById('recipe-list');
+            recipeList.innerHTML = '';
+            recipes.forEach(recipe => {
+                const button = document.createElement('button');
+                button.textContent = recipe.title + (recipe.guestId ? ' (Guest)' : ' (Original)');
+                button.onclick = () => selectRecipe(recipe.id);
+                recipeList.appendChild(button);
+            });
+            
+            updateDisplay();
+            log('Test data setup complete');
+            document.getElementById('setup-status').innerHTML = '<span style="color: green;">✓ Test data ready</span>';
+        }
+        
+        function handleGuestSelect() {
+            const guestSelect = document.getElementById('guest-select');
+            currentGuestId = guestSelect.value || null;
+            log('Guest selected: ' + (currentGuestId || 'None'));
+            updateDisplay();
+        }
+        
+        function selectRecipe(id) {
+            currentRecipeId = id;
+            const recipe = recipes.find(r => r.id === id);
+            
+            if (recipe) {
+                log('Recipe selected: ' + recipe.title);
+                
+                // Fill form for editing
+                document.getElementById('form-recipe-title').value = recipe.title;
+                document.getElementById('form-servings').value = recipe.servings;
+                
+                isEditing = true;
+                log('Editing mode enabled');
+            }
+            
+            updateDisplay();
+        }
+        
+        function handleSaveRecipe(event) {
+            log('=== SAVE RECIPE CALLED ===');
+            log('Event type: ' + event.type);
+            log('Current Guest ID: ' + currentGuestId);
+            log('Current Recipe ID: ' + currentRecipeId);
+            log('Is Editing: ' + isEditing);
+            
+            if (event && event.preventDefault) {
+                event.preventDefault();
+                log('preventDefault called');
+            }
+            
+            const title = document.getElementById('form-recipe-title').value;
+            const servings = document.getElementById('form-servings').value;
+            
+            log('Form data - Title: ' + title + ', Servings: ' + servings);
+            
+            if (!title || !title.trim()) {
+                log('Validation failed - no title');
+                alert('Please enter a recipe title');
+                return;
+            }
+            
+            if (!servings || servings <= 0) {
+                log('Validation failed - invalid servings');
+                alert('Please enter valid servings');
+                return;
+            }
+            
+            log('Validation passed - proceeding with save');
+            alert('Recipe would be saved successfully!');
+            
+            return false; // Prevent actual form submission
+        }
+        
+        // Initialize
+        updateDisplay();
+    </script>
+</body>
+</html>

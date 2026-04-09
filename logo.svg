@@ -1,0 +1,21 @@
+<svg width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background circle -->
+  <circle cx="30" cy="30" r="28" fill="#ff6b35" stroke="#2b2d42" stroke-width="2"/>
+  
+  <!-- Peri peri pepper shape -->
+  <path d="M20 35 Q22 25 25 20 Q28 15 30 18 Q32 15 35 20 Q38 25 40 35 Q38 45 35 48 Q30 50 25 48 Q22 45 20 35 Z" 
+        fill="#dc3545" stroke="#8b0000" stroke-width="1"/>
+  
+  <!-- Pepper highlight -->
+  <ellipse cx="27" cy="25" rx="3" ry="8" fill="#ff4444" opacity="0.7"/>
+  
+  <!-- Pepper stem -->
+  <rect x="28" y="15" width="4" height="8" fill="#28a745" rx="2"/>
+  
+  <!-- Small leaf -->
+  <ellipse cx="33" cy="18" rx="4" ry="2" fill="#28a745" transform="rotate(30 33 18)"/>
+  
+  <!-- Text "PP" for Peri Peri -->
+  <text x="30" y="42" font-family="Arial, sans-serif" font-size="12" font-weight="bold" 
+        text-anchor="middle" fill="white">PP</text>
+</svg>

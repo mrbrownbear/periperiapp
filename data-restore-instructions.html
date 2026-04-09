@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔄 Project Restoration - Peri Peri Prep</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: #4CAF50;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .success-box {
+            background: #d4edda;
+            border: 2px solid #c3e6cb;
+            color: #155724;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .success-box h2 {
+            color: #155724;
+            margin-bottom: 15px;
+        }
+        
+        .file-info {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        .file-info h3 {
+            color: #495057;
+            margin-bottom: 15px;
+        }
+        
+        .file-list {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .file-list li {
+            background: white;
+            margin: 10px 0;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #4CAF50;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .file-list li strong {
+            color: #4CAF50;
+        }
+        
+        .instructions {
+            background: #e3f2fd;
+            padding: 25px;
+            border-radius: 10px;
+            margin: 30px 0;
+        }
+        
+        .instructions h3 {
+            color: #1976d2;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+        
+        .step {
+            margin: 15px 0;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid #2196F3;
+        }
+        
+        .step-number {
+            background: #2196F3;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-weight: bold;
+        }
+        
+        .btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1.1em;
+            transition: all 0.3s ease;
+            margin: 10px;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .btn:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        
+        .warning {
+            background: #fff3cd;
+            border: 2px solid #ffeaa7;
+            color: #856404;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        
+        .warning h4 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+        
+        .data-preview {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .recipe-count {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #4CAF50;
+            text-align: center;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔄 Project Restoration Found!</h1>
+            <p>Your data from this morning has been recovered</p>
+        </div>
+        
+        <div class="content">
+            <div class="success-box">
+                <h2>✅ Great News!</h2>
+                <p>I found your project data from this morning! Your recipes and work have been recovered.</p>
+            </div>
+            
+            <div class="file-info">
+                <h3>📁 Recovered Files:</h3>
+                <ul class="file-list">
+                    <li>
+                        <strong>restored-data.json</strong><br>
+                        <small>Your complete recipe database from this morning (30.6 KB)</small>
+                    </li>
+                    <li>
+                        <strong>Multiple backup versions found:</strong><br>
+                        <small>peri-peri-prep-data-2025-10-27 (1).json - 12:43 PM</small><br>
+                        <small>peri-peri-prep-data-2025-10-27 (2).json - 1:21 PM</small><br>
+                        <small>peri-peri-prep-data-2025-10-27 (3).json - 1:41 PM (Latest)</small>
+                    </li>
+                </ul>
+            </div>
+            
+            <div class="recipe-count">
+                🍽️ Your restored data contains multiple recipes including Biryani Masala and more!
+            </div>
+            
+            <div class="instructions">
+                <h3>🚀 How to Restore Your Project:</h3>
+                
+                <div class="step">
+                    <span class="step-number">1</span>
+                    <strong>Open Your Recipe App:</strong><br>
+                    Double-click on <code>index.html</code> to open your recipe manager in the browser.
+                </div>
+                
+                <div class="step">
+                    <span class="step-number">2</span>
+                    <strong>Import Your Data:</strong><br>
+                    Click the "Import Data" button in the sidebar and select <code>restored-data.json</code>
+                </div>
+                
+                <div class="step">
+                    <span class="step-number">3</span>
+                    <strong>Verify Your Recipes:</strong><br>
+                    Check that all your recipes from this morning are loaded correctly.
+                </div>
+                
+                <div class="step">
+                    <span class="step-number">4</span>
+                    <strong>Continue Working:</strong><br>
+                    Your project is now restored and ready to use!
+                </div>
+            </div>
+            
+            <div class="warning">
+                <h4>⚠️ Important Notes:</h4>
+                <ul>
+                    <li>The restored data is from 1:41 PM today (most recent backup)</li>
+                    <li>Any work done after 1:41 PM may not be included</li>
+                    <li>I recommend exporting your data regularly to prevent future data loss</li>
+                </ul>
+            </div>
+            
+            <div style="text-align: center; margin: 30px 0;">
+                <button class="btn" onclick="openRecipeApp()">🍽️ Open Recipe App</button>
+                <button class="btn btn-secondary" onclick="openUploadHelper()">📤 Upload More Files</button>
+            </div>
+            
+            <div class="data-preview">
+                <h4>📋 Preview of Restored Data:</h4>
+                <p><strong>Sample Recipe Found:</strong> Biryani Masala</p>
+                <p><strong>Serving Size:</strong> 200 people</p>
+                <p><strong>Ingredients Include:</strong> Onion, Tomato, Ginger, Garlic, Yogurt, Heavy Cream, Cilantro, Mint</p>
+                <p><em>...and many more recipes in your restored data!</em></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openRecipeApp() {
+            // Try to open the main recipe app
+            window.open('index.html', '_blank');
+        }
+        
+        function openUploadHelper() {
+            // Open the upload helper
+            window.open('upload-helper.html', '_blank');
+        }
+        
+        // Show success message
+        window.addEventListener('load', function() {
+            setTimeout(function() {
+                alert('🎉 Your project has been successfully restored from this morning!\n\nClick "Open Recipe App" to continue working with your recovered data.');
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

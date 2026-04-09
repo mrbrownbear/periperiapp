@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔄 Database Restoration - Peri Peri Prep</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: #4CAF50;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .restore-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .restore-btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 10px;
+            transition: background 0.3s;
+        }
+        
+        .restore-btn:hover {
+            background: #45a049;
+        }
+        
+        .status {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .info-box {
+            background: #e3f2fd;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        
+        .info-box h3 {
+            color: #1976d2;
+            margin-bottom: 15px;
+        }
+        
+        .back-link {
+            display: inline-block;
+            margin-top: 20px;
+            color: #4CAF50;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        
+        .back-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔄 Database Restoration</h1>
+            <p>Restore your Peri Peri Prep data from backup</p>
+        </div>
+        
+        <div class="content">
+            <div class="info-box">
+                <h3>📋 What will be restored:</h3>
+                <ul>
+                    <li><strong>Original Recipes:</strong> All base recipes will be restored to separate storage</li>
+                    <li><strong>Guest Recipes:</strong> Guest-customized recipes will be restored to separate storage</li>
+                    <li><strong>Guest Information:</strong> All guest data and preferences</li>
+                </ul>
+            </div>
+            
+            <div class="restore-section">
+                <h2>🚀 Ready to Restore</h2>
+                <p>Click the button below to restore your database from the backup file.</p>
+                <button class="restore-btn" onclick="restoreDatabase()">Restore Database</button>
+                <button class="restore-btn" onclick="clearDatabase()" style="background: #dc3545;">Clear Current Data</button>
+            </div>
+            
+            <div id="status" class="status"></div>
+            
+            <div class="info-box">
+                <h3>⚠️ Important Notes:</h3>
+                <ul>
+                    <li>This will overwrite your current localStorage data</li>
+                    <li>Make sure you have a backup if you want to preserve current data</li>
+                    <li>The restoration uses the new separate storage system</li>
+                </ul>
+            </div>
+            
+            <a href="index.html" class="back-link">← Back to Application</a>
+        </div>
+    </div>
+
+    <script>
+        async function restoreDatabase() {
+            const statusDiv = document.getElementById('status');
+            
+            try {
+                statusDiv.style.display = 'block';
+                statusDiv.className = 'status';
+                statusDiv.innerHTML = '🔄 Loading backup data...';
+                
+                // Load the backup data
+                const response = await fetch('restored-data.json');
+                if (!response.ok) {
+                    throw new Error('Failed to load backup file');
+                }
+                
+                const backupData = await response.json();
+                
+                statusDiv.innerHTML = '📊 Processing backup data...';
+                
+                // Separate original recipes from guest recipes
+                const originalRecipes = [];
+                const guestRecipes = [];
+                
+                backupData.recipes.forEach(recipe => {
+                    if (recipe.guestId || recipe.originalId) {
+                        // This is a guest recipe
+                        guestRecipes.push(recipe);
+                    } else {
+                        // This is an original recipe
+                        originalRecipes.push(recipe);
+                    }
+                });
+                
+                statusDiv.innerHTML = '💾 Saving to localStorage...';
+                
+                // Save to separate localStorage locations
+                localStorage.setItem('originalRecipes', JSON.stringify(originalRecipes));
+                localStorage.setItem('guestRecipes', JSON.stringify(guestRecipes));
+                localStorage.setItem('guests', JSON.stringify(backupData.guests || []));
+                
+                statusDiv.className = 'status success';
+                statusDiv.innerHTML = `
+                    ✅ <strong>Database Restored Successfully!</strong><br>
+                    📝 Original Recipes: ${originalRecipes.length}<br>
+                    👥 Guest Recipes: ${guestRecipes.length}<br>
+                    🎭 Guests: ${backupData.guests ? backupData.guests.length : 0}<br>
+                    <br>
+                    <a href="index.html" style="color: #155724; font-weight: bold;">→ Go to Application</a>
+                `;
+                
+            } catch (error) {
+                console.error('Restoration failed:', error);
+                statusDiv.className = 'status error';
+                statusDiv.innerHTML = `❌ <strong>Restoration Failed:</strong><br>${error.message}`;
+            }
+        }
+        
+        function clearDatabase() {
+            if (confirm('Are you sure you want to clear all current data? This cannot be undone.')) {
+                localStorage.removeItem('originalRecipes');
+                localStorage.removeItem('guestRecipes');
+                localStorage.removeItem('guests');
+                localStorage.removeItem('recipes'); // Clear old format too
+                
+                const statusDiv = document.getElementById('status');
+                statusDiv.style.display = 'block';
+                statusDiv.className = 'status success';
+                statusDiv.innerHTML = '🗑️ <strong>Database Cleared Successfully!</strong><br>All localStorage data has been removed.';
+            }
+        }
+        
+        // Check current data status on load
+        window.onload = function() {
+            const originalRecipes = JSON.parse(localStorage.getItem('originalRecipes') || '[]');
+            const guestRecipes = JSON.parse(localStorage.getItem('guestRecipes') || '[]');
+            const guests = JSON.parse(localStorage.getItem('guests') || '[]');
+            const oldRecipes = JSON.parse(localStorage.getItem('recipes') || '[]');
+            
+            if (originalRecipes.length > 0 || guestRecipes.length > 0 || guests.length > 0 || oldRecipes.length > 0) {
+                const statusDiv = document.getElementById('status');
+                statusDiv.style.display = 'block';
+                statusDiv.className = 'status';
+                statusDiv.innerHTML = `
+                    📊 <strong>Current Data Status:</strong><br>
+                    Original Recipes: ${originalRecipes.length}<br>
+                    Guest Recipes: ${guestRecipes.length}<br>
+                    Guests: ${guests.length}<br>
+                    Old Format Recipes: ${oldRecipes.length}
+                `;
+            }
+        };
+    </script>
+</body>
+</html>

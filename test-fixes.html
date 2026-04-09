@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Data Persistence Fixes</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ccc; }
+        .success { color: green; }
+        .error { color: red; }
+        button { margin: 5px; padding: 10px; }
+    </style>
+</head>
+<body>
+    <h1>Data Persistence Test</h1>
+    
+    <div class="test-section">
+        <h2>Test Setup</h2>
+        <button onclick="setupTestData()">Setup Test Data</button>
+        <button onclick="clearAllData()">Clear All Data</button>
+        <div id="setup-status"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Current Data State</h2>
+        <button onclick="showCurrentData()">Show Current Data</button>
+        <div id="data-display"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Guest Switching Test</h2>
+        <button onclick="testGuestSwitching()">Test Guest Switching</button>
+        <div id="switching-results"></div>
+    </div>
+
+    <script>
+        // Mock the necessary functions and variables from app.js
+        let originalRecipes = [];
+        let guestRecipes = [];
+        let recipes = [];
+        let guests = [];
+        let currentGuestId = null;
+
+        function saveRecipesToLocalStorage() {
+            localStorage.setItem('originalRecipes', JSON.stringify(originalRecipes));
+            localStorage.setItem('guestRecipes', JSON.stringify(guestRecipes));
+        }
+
+        function loadRecipesFromLocalStorage() {
+            const savedOriginal = localStorage.getItem('originalRecipes');
+            const savedGuest = localStorage.getItem('guestRecipes');
+            
+            originalRecipes = savedOriginal ? JSON.parse(savedOriginal) : [];
+            guestRecipes = savedGuest ? JSON.parse(savedGuest) : [];
+        }
+
+        function combineRecipesForDisplay() {
+            if (currentGuestId) {
+                // Show guest recipes + original recipes when a guest is selected
+                const guestSpecificRecipes = guestRecipes.filter(r => r.guestId === currentGuestId);
+                recipes = [...originalRecipes, ...guestSpecificRecipes];
+            } else {
+                // Show only original recipes when "All Guests" is selected
+                recipes = [...originalRecipes];
+            }
+        }
+
+        function setupTestData() {
+            // Create test data
+            originalRecipes = [
+                { id: 1, title: "Original Recipe 1", ingredients: [{ name: "Salt", amount: "1", unit: "tsp" }] },
+                { id: 2, title: "Original Recipe 2", ingredients: [{ name: "Pepper", amount: "1", unit: "tsp" }] }
+            ];
+            
+            guestRecipes = [
+                { id: 3, title: "Guest Recipe 1", guestId: "guest1", ingredients: [{ name: "Sugar", amount: "2", unit: "tbsp" }] },
+                { id: 4, title: "Guest Recipe 2", guestId: "guest2", ingredients: [{ name: "Flour", amount: "1", unit: "cup" }] }
+            ];
+            
+            guests = [
+                { id: "guest1", name: "John Doe" },
+                { id: "guest2", name: "Jane Smith" }
+            ];
+            
+            saveRecipesToLocalStorage();
+            localStorage.setItem('guests', JSON.stringify(guests));
+            
+            document.getElementById('setup-status').innerHTML = '<span class="success">✓ Test data created successfully!</span>';
+        }
+
+        function clearAllData() {
+            localStorage.clear();
+            originalRecipes = [];
+            guestRecipes = [];
+            recipes = [];
+            guests = [];
+            currentGuestId = null;
+            
+            document.getElementById('setup-status').innerHTML = '<span class="success">✓ All data cleared!</span>';
+        }
+
+        function showCurrentData() {
+            loadRecipesFromLocalStorage();
+            const savedGuests = localStorage.getItem('guests');
+            guests = savedGuests ? JSON.parse(savedGuests) : [];
+            
+            combineRecipesForDisplay();
+            
+            const display = document.getElementById('data-display');
+            display.innerHTML = `
+                <h3>Storage State:</h3>
+                <p><strong>Original Recipes:</strong> ${originalRecipes.length} recipes</p>
+                <p><strong>Guest Recipes:</strong> ${guestRecipes.length} recipes</p>
+                <p><strong>Display Recipes:</strong> ${recipes.length} recipes</p>
+                <p><strong>Guests:</strong> ${guests.length} guests</p>
+                <p><strong>Current Guest ID:</strong> ${currentGuestId || 'None (All Guests)'}</p>
+                
+                <h4>Original Recipes:</h4>
+                <ul>${originalRecipes.map(r => `<li>${r.title}</li>`).join('')}</ul>
+                
+                <h4>Guest Recipes:</h4>
+                <ul>${guestRecipes.map(r => `<li>${r.title} (Guest: ${r.guestId})</li>`).join('')}</ul>
+                
+                <h4>Currently Displayed:</h4>
+                <ul>${recipes.map(r => `<li>${r.title}${r.guestId ? ` (Guest: ${r.guestId})` : ''}</li>`).join('')}</ul>
+            `;
+        }
+
+        function testGuestSwitching() {
+            loadRecipesFromLocalStorage();
+            const savedGuests = localStorage.getItem('guests');
+            guests = savedGuests ? JSON.parse(savedGuests) : [];
+            
+            const results = [];
+            
+            // Test 1: All Guests view
+            currentGuestId = null;
+            combineRecipesForDisplay();
+            const allGuestsCount = recipes.length;
+            const allGuestsHasOriginal = recipes.some(r => !r.guestId);
+            const allGuestsHasGuest = recipes.some(r => r.guestId);
+            
+            results.push(`<h4>Test 1: All Guests View</h4>`);
+            results.push(`<p>Recipes shown: ${allGuestsCount}</p>`);
+            results.push(`<p>Has original recipes: ${allGuestsHasOriginal ? '✓' : '✗'}</p>`);
+            results.push(`<p>Has guest recipes: ${allGuestsHasGuest ? '✗ (Good!)' : '✓'}</p>`);
+            
+            // Test 2: Guest 1 view
+            currentGuestId = "guest1";
+            combineRecipesForDisplay();
+            const guest1Count = recipes.length;
+            const guest1HasOriginal = recipes.some(r => !r.guestId);
+            const guest1HasGuest1 = recipes.some(r => r.guestId === "guest1");
+            const guest1HasGuest2 = recipes.some(r => r.guestId === "guest2");
+            
+            results.push(`<h4>Test 2: Guest 1 View</h4>`);
+            results.push(`<p>Recipes shown: ${guest1Count}</p>`);
+            results.push(`<p>Has original recipes: ${guest1HasOriginal ? '✓' : '✗'}</p>`);
+            results.push(`<p>Has guest 1 recipes: ${guest1HasGuest1 ? '✓' : '✗'}</p>`);
+            results.push(`<p>Has guest 2 recipes: ${guest1HasGuest2 ? '✗ (Good!)' : '✓'}</p>`);
+            
+            // Test 3: Switch back to All Guests
+            currentGuestId = null;
+            combineRecipesForDisplay();
+            const backToAllCount = recipes.length;
+            const backToAllHasOriginal = recipes.some(r => !r.guestId);
+            const backToAllHasGuest = recipes.some(r => r.guestId);
+            
+            results.push(`<h4>Test 3: Back to All Guests</h4>`);
+            results.push(`<p>Recipes shown: ${backToAllCount}</p>`);
+            results.push(`<p>Has original recipes: ${backToAllHasOriginal ? '✓' : '✗'}</p>`);
+            results.push(`<p>Has guest recipes: ${backToAllHasGuest ? '✗ (Good!)' : '✓'}</p>`);
+            
+            // Test 4: Data persistence check
+            loadRecipesFromLocalStorage();
+            const persistedOriginal = originalRecipes.length;
+            const persistedGuest = guestRecipes.length;
+            
+            results.push(`<h4>Test 4: Data Persistence</h4>`);
+            results.push(`<p>Original recipes in storage: ${persistedOriginal}</p>`);
+            results.push(`<p>Guest recipes in storage: ${persistedGuest}</p>`);
+            results.push(`<p>Data persistence: ${(persistedOriginal > 0 && persistedGuest > 0) ? '✓ Working!' : '✗ Failed'}</p>`);
+            
+            document.getElementById('switching-results').innerHTML = results.join('');
+        }
+
+        // Initialize
+        window.onload = function() {
+            showCurrentData();
+        };
+    </script>
+</body>
+</html>

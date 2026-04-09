@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peri Peri Prep - Recipe Manager</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-pepper-hot"></i> Peri Peri Prep</h1>
+            <p>Your personal recipe and ingredient manager</p>
+        </header>
+
+        <div class="app-container">
+            <div class="sidebar">
+                <div class="guest-container">
+                    <h2>Guests</h2>
+                    <div class="guest-selection">
+                        <select id="guest-select">
+                            <option value="">All Guests</option>
+                        </select>
+                    </div>
+                    <div class="guest-controls">
+                        <button id="add-guest-btn" class="btn"><i class="fas fa-plus"></i></button>
+                        <button id="delete-guest-btn" class="btn"><i class="fas fa-user-slash"></i></button>
+                    </div>
+                    <div class="guest-add-inline">
+                        <input type="text" id="new-guest-name" placeholder="Customer name">
+                        <button id="create-guest-btn" class="btn success-btn"><i class="fas fa-user-plus"></i> Add</button>
+                    </div>
+                    <div class="data-management">
+                        <button id="export-data-btn" class="btn"><i class="fas fa-upload"></i> Export Data</button>
+                        <button id="import-data-btn" class="btn"><i class="fas fa-download"></i> Import Data</button>
+                        <input type="file" id="import-file-input" accept=".json" style="display: none;">
+                    </div>
+                    <div id="current-guest" class="current-guest hidden">
+                        <h3>Current Guest: <span id="guest-name-display"></span></h3>
+                        <div class="guest-actions">
+                            <button id="save-guest-recipes-btn" class="btn success-btn"><i class="fas fa-save"></i> Save</button>
+                            <button id="print-prep-list-btn" class="btn"><i class="fas fa-print"></i> Print Prep List</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="search-container">
+                    <input type="text" id="recipe-search" placeholder="Search recipes...">
+                    <button id="search-btn"><i class="fas fa-search"></i></button>
+                </div>
+                
+                <div class="recipe-list-container">
+                    <h2>Recipes</h2>
+                    <ul id="recipe-list"></ul>
+                    <button id="add-recipe-btn" class="btn primary-btn"><i class="fas fa-plus"></i> Add New Recipe</button>
+                </div>
+            </div>
+
+            <div class="main-content">
+                <div id="recipe-view">
+                    <div class="recipe-header">
+                        <h2 id="recipe-title">Select a Recipe</h2>
+                        <div class="recipe-actions">
+                            <button id="copy-recipe-btn" class="btn" title="Copy Recipe"><i class="fas fa-copy"></i></button>
+                            <button id="edit-recipe-btn" class="btn"><i class="fas fa-edit"></i></button>
+                            <button id="delete-recipe-btn" class="btn"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                    
+                    <div class="recipe-details">
+                        <div class="recipe-image-container">
+                            <img id="recipe-image" src="placeholder.svg" alt="Recipe Image">
+                        </div>
+                        
+                        <div class="recipe-info">
+                            <div class="recipe-meta">
+                                <span><i class="fas fa-user-friends"></i> <span id="servings">--</span> batches</span>
+                                <span><i class="fas fa-utensils"></i> <span id="serving-size">--</span> serving size</span>
+                            </div>
+                            
+                            <div class="batch-counter">
+                                <h3>Current Batches Required:</h3>
+                                <div class="batch-controls">
+                                    <button class="btn batch-btn decrease-btn"><i class="fas fa-minus"></i></button>
+                                    <span id="batch-count">1</span>
+                                    <button class="btn batch-btn increase-btn"><i class="fas fa-plus"></i></button>
+                                </div>
+                            </div>
+                            
+                            <div class="ingredients-section">
+                                <h3>Ingredients</h3>
+                                <ul id="ingredients-list"></ul>
+                            </div>
+                            
+                            <div class="instructions-section">
+                                <h3>Instructions</h3>
+                                <ol id="instructions-list"></ol>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="recipe-form" class="hidden">
+                    <h2 id="form-title">Add New Recipe</h2>
+                    <form id="add-edit-recipe-form">
+                        <div class="form-group">
+                            <label for="form-recipe-title">Recipe Title</label>
+                            <input type="text" id="form-recipe-title" required>
+                        </div>
+                        
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="form-servings">Batches</label>
+                <input type="number" id="form-servings" min="0.5" step="0.5" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="form-serving-size">Serving Size</label>
+                                <input type="number" id="form-serving-size" min="1" step="1" placeholder="e.g. 4 people">
+                            </div>
+                        </div>
+                        
+
+                        <div class="form-group">
+                            <label>Ingredients</label>
+                            <div class="ingredient-headers">
+                                <div>Ingredient</div>
+                                <div>Amount</div>
+                                <div>Unit</div>
+                                <div></div>
+                            </div>
+                            <div id="ingredients-container">
+                                <div class="ingredient-row">
+                                    <input type="text" class="ingredient-name" placeholder="Ingredient">
+                                    <input type="text" class="ingredient-amount" placeholder="Amount">
+                                    <input type="text" class="ingredient-unit" placeholder="Unit">
+                                    <button type="button" class="remove-ingredient-btn"><i class="fas fa-times"></i></button>
+                                </div>
+                            </div>
+                            <button type="button" id="add-ingredient-btn" class="btn"><i class="fas fa-plus"></i> Add Ingredient</button>
+                        </div>
+                        
+
+                        <div class="form-actions">
+                            <button type="button" id="cancel-form-btn" class="btn">Cancel</button>
+                            <button type="submit" id="save-recipe-btn" class="btn primary-btn">Save Recipe</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Batch Size Modal -->
+        <div id="serving-modal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Set Batch Sizes</h3>
+                    <button id="close-serving-modal" class="close-btn">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <p>Set batch sizes for each selected recipe:</p>
+                    <div id="serving-recipes-list"></div>
+                </div>
+                <div class="modal-footer">
+                    <button id="cancel-serving-modal" class="btn">Cancel</button>
+                    <button id="save-serving-modal" class="btn primary-btn">Save Recipes</button>
+                </div>
+            </div>
+        </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

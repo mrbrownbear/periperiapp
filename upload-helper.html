@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Upload Helper - Peri Peri Prep</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: #ff6b35;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .upload-area {
+            border: 3px dashed #ddd;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .upload-area:hover {
+            border-color: #ff6b35;
+            background-color: #fff5f3;
+        }
+        
+        .upload-area.dragover {
+            border-color: #ff6b35;
+            background-color: #fff5f3;
+            transform: scale(1.02);
+        }
+        
+        .upload-icon {
+            font-size: 4em;
+            color: #ddd;
+            margin-bottom: 20px;
+        }
+        
+        .upload-text {
+            font-size: 1.2em;
+            color: #666;
+            margin-bottom: 15px;
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .btn {
+            background: #ff6b35;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+        
+        .btn:hover {
+            background: #e55a2b;
+            transform: translateY(-2px);
+        }
+        
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .file-info {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .file-info.show {
+            display: block;
+        }
+        
+        .preview-area {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            max-height: 400px;
+            overflow-y: auto;
+            display: none;
+        }
+        
+        .preview-area.show {
+            display: block;
+        }
+        
+        .format-options {
+            margin: 20px 0;
+        }
+        
+        .format-option {
+            margin: 10px 0;
+            padding: 15px;
+            border: 2px solid #eee;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .format-option:hover {
+            border-color: #ff6b35;
+        }
+        
+        .format-option.selected {
+            border-color: #ff6b35;
+            background-color: #fff5f3;
+        }
+        
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .instructions {
+            background: #e3f2fd;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+        
+        .instructions h3 {
+            color: #1976d2;
+            margin-bottom: 15px;
+        }
+        
+        .instructions ul {
+            margin-left: 20px;
+        }
+        
+        .instructions li {
+            margin: 8px 0;
+            color: #424242;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌶️ File Upload Helper</h1>
+            <p>Upload and convert your old recipe files</p>
+        </div>
+        
+        <div class="content">
+            <div class="instructions">
+                <h3>📋 How to Use:</h3>
+                <ul>
+                    <li><strong>Drag & Drop:</strong> Drag your files into the upload area below</li>
+                    <li><strong>Click to Browse:</strong> Click the upload area to select files</li>
+                    <li><strong>Supported Formats:</strong> JSON, CSV, TXT files</li>
+                    <li><strong>Convert:</strong> The tool will help convert your data to the correct format</li>
+                    <li><strong>Download:</strong> Get the converted file ready for import</li>
+                </ul>
+            </div>
+            
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📁</div>
+                <div class="upload-text">Drag & drop your files here or click to browse</div>
+                <button class="btn">Choose Files</button>
+                <input type="file" class="file-input" id="fileInput" multiple accept=".json,.csv,.txt">
+            </div>
+            
+            <div class="file-info" id="fileInfo">
+                <h3>📄 File Information:</h3>
+                <div id="fileDetails"></div>
+            </div>
+            
+            <div class="format-options" id="formatOptions" style="display: none;">
+                <h3>🔧 Select Your File Format:</h3>
+                <div class="format-option" data-format="json">
+                    <strong>JSON Format</strong><br>
+                    <small>Already in the correct format for the recipe app</small>
+                </div>
+                <div class="format-option" data-format="csv">
+                    <strong>CSV Format</strong><br>
+                    <small>Comma-separated values (Excel export)</small>
+                </div>
+                <div class="format-option" data-format="txt">
+                    <strong>Text Format</strong><br>
+                    <small>Plain text recipes</small>
+                </div>
+            </div>
+            
+            <div class="preview-area" id="previewArea">
+                <h3>👀 File Preview:</h3>
+                <pre id="filePreview"></pre>
+            </div>
+            
+            <div style="text-align: center; margin: 30px 0;">
+                <button class="btn" id="convertBtn" style="display: none;">🔄 Convert to Recipe Format</button>
+                <button class="btn" id="downloadBtn" style="display: none;">⬇️ Download Converted File</button>
+            </div>
+            
+            <div class="success-message" id="successMessage"></div>
+            <div class="error-message" id="errorMessage"></div>
+        </div>
+    </div>
+
+    <script>
+        let uploadedFiles = [];
+        let convertedData = null;
+        let selectedFormat = null;
+
+        // DOM elements
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileDetails = document.getElementById('fileDetails');
+        const formatOptions = document.getElementById('formatOptions');
+        const previewArea = document.getElementById('previewArea');
+        const filePreview = document.getElementById('filePreview');
+        const convertBtn = document.getElementById('convertBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const successMessage = document.getElementById('successMessage');
+        const errorMessage = document.getElementById('errorMessage');
+
+        // Event listeners
+        uploadArea.addEventListener('click', () => fileInput.click());
+        uploadArea.addEventListener('dragover', handleDragOver);
+        uploadArea.addEventListener('dragleave', handleDragLeave);
+        uploadArea.addEventListener('drop', handleDrop);
+        fileInput.addEventListener('change', handleFileSelect);
+        convertBtn.addEventListener('click', convertFiles);
+        downloadBtn.addEventListener('click', downloadConvertedFile);
+
+        // Format option selection
+        document.querySelectorAll('.format-option').forEach(option => {
+            option.addEventListener('click', () => {
+                document.querySelectorAll('.format-option').forEach(opt => opt.classList.remove('selected'));
+                option.classList.add('selected');
+                selectedFormat = option.dataset.format;
+                convertBtn.style.display = 'inline-block';
+            });
+        });
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        }
+
+        function handleDragLeave(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = Array.from(e.dataTransfer.files);
+            processFiles(files);
+        }
+
+        function handleFileSelect(e) {
+            const files = Array.from(e.target.files);
+            processFiles(files);
+        }
+
+        function processFiles(files) {
+            uploadedFiles = files;
+            displayFileInfo(files);
+            showFormatOptions();
+            previewFirstFile(files[0]);
+        }
+
+        function displayFileInfo(files) {
+            let html = '';
+            files.forEach((file, index) => {
+                html += `
+                    <div style="margin: 10px 0; padding: 10px; background: white; border-radius: 5px;">
+                        <strong>File ${index + 1}:</strong> ${file.name}<br>
+                        <small>Size: ${(file.size / 1024).toFixed(2)} KB | Type: ${file.type || 'Unknown'}</small>
+                    </div>
+                `;
+            });
+            fileDetails.innerHTML = html;
+            fileInfo.classList.add('show');
+        }
+
+        function showFormatOptions() {
+            formatOptions.style.display = 'block';
+        }
+
+        function previewFirstFile(file) {
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const content = e.target.result;
+                const preview = content.length > 1000 ? content.substring(0, 1000) + '...' : content;
+                filePreview.textContent = preview;
+                previewArea.classList.add('show');
+            };
+            reader.readAsText(file);
+        }
+
+        function convertFiles() {
+            if (!selectedFormat || uploadedFiles.length === 0) {
+                showError('Please select a format and upload files first.');
+                return;
+            }
+
+            const file = uploadedFiles[0]; // Process first file for now
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                const content = e.target.result;
+                
+                try {
+                    switch(selectedFormat) {
+                        case 'json':
+                            convertedData = convertFromJSON(content);
+                            break;
+                        case 'csv':
+                            convertedData = convertFromCSV(content);
+                            break;
+                        case 'txt':
+                            convertedData = convertFromText(content);
+                            break;
+                        default:
+                            throw new Error('Unsupported format');
+                    }
+                    
+                    showSuccess('File converted successfully! Click download to get your recipe file.');
+                    downloadBtn.style.display = 'inline-block';
+                    
+                } catch (error) {
+                    showError('Error converting file: ' + error.message);
+                }
+            };
+            
+            reader.readAsText(file);
+        }
+
+        function convertFromJSON(content) {
+            try {
+                const data = JSON.parse(content);
+                // If it's already in the correct format, return as is
+                if (data.recipes && Array.isArray(data.recipes)) {
+                    return data;
+                }
+                // If it's just an array of recipes
+                if (Array.isArray(data)) {
+                    return { recipes: data, guests: [] };
+                }
+                // If it's a single recipe
+                return { recipes: [data], guests: [] };
+            } catch (error) {
+                throw new Error('Invalid JSON format');
+            }
+        }
+
+        function convertFromCSV(content) {
+            const lines = content.split('\n').filter(line => line.trim());
+            const headers = lines[0].split(',').map(h => h.trim());
+            const recipes = [];
+            
+            for (let i = 1; i < lines.length; i++) {
+                const values = lines[i].split(',').map(v => v.trim());
+                const recipe = {
+                    id: i,
+                    title: values[0] || 'Untitled Recipe',
+                    servings: parseInt(values[1]) || 1,
+                    servingSize: parseInt(values[2]) || 1,
+                    ingredients: [
+                        { name: values[3] || 'Ingredient', amount: values[4] || '1', unit: values[5] || 'unit' }
+                    ],
+                    instructions: [
+                        { stepNumber: 1, instruction: values[6] || 'No instructions provided' }
+                    ]
+                };
+                recipes.push(recipe);
+            }
+            
+            return { recipes, guests: [] };
+        }
+
+        function convertFromText(content) {
+            const lines = content.split('\n').filter(line => line.trim());
+            const recipes = [];
+            let currentRecipe = null;
+            let recipeId = 1;
+            
+            for (const line of lines) {
+                const trimmedLine = line.trim();
+                
+                // Detect recipe title (lines that don't start with numbers or common words)
+                if (trimmedLine && !trimmedLine.match(/^\d+\./) && !trimmedLine.toLowerCase().startsWith('ingredient')) {
+                    if (currentRecipe) {
+                        recipes.push(currentRecipe);
+                    }
+                    currentRecipe = {
+                        id: recipeId++,
+                        title: trimmedLine,
+                        servings: 1,
+                        servingSize: 1,
+                        ingredients: [],
+                        instructions: []
+                    };
+                } else if (currentRecipe && trimmedLine) {
+                    // Add as instruction
+                    currentRecipe.instructions.push({
+                        stepNumber: currentRecipe.instructions.length + 1,
+                        instruction: trimmedLine
+                    });
+                }
+            }
+            
+            if (currentRecipe) {
+                recipes.push(currentRecipe);
+            }
+            
+            return { recipes, guests: [] };
+        }
+
+        function downloadConvertedFile() {
+            if (!convertedData) {
+                showError('No converted data available');
+                return;
+            }
+            
+            const jsonString = JSON.stringify(convertedData, null, 2);
+            const blob = new Blob([jsonString], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'converted-recipes.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showSuccess('File downloaded! You can now import this file into your recipe app.');
+        }
+
+        function showSuccess(message) {
+            successMessage.textContent = message;
+            successMessage.style.display = 'block';
+            errorMessage.style.display = 'none';
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.style.display = 'block';
+            successMessage.style.display = 'none';
+        }
+    </script>
+</body>
+</html>
